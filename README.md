@@ -1,0 +1,28 @@
+# Mosefolket
+
+Originalt puslespil til Commodore 64. Små mosefolk kommer ud af en træstub og skal ledes hen til
+lygten. Kræver en REU på mindst 512 KB.
+
+## Byg og kør
+
+    ./build.sh                 # build/mosefolket.prg (kræver cc65)
+    ./build.sh test            # selvkørende udgave, der spiller banerne igennem
+
+VICE: `x64sc -reu -reusize 512 -autostartprgmode 1 build/mosefolket.prg`
+C64 Ultimate: slå REU til (mindst 512 KB) og start .prg-filen.
+
+`test/run.sh <prg> <billede.png> [cyklusser] [reu-KB|0]` kører uden vindue (kræver VICE og xvfb;
+ROM-mappen sættes med `VICE_ROMS`).
+
+## Styring
+
+Joystick i port 2 flytter sigtekornet, fyr giver den valgte evne til en figur (eller vælger en evne
+i bunden). Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forfra.
+
+| Evne | |
+|---|---|
+| GRAV | graver lige ned |
+| HUL  | graver vandret gennem jord |
+| BRO  | bygger en trappe på 12 trin |
+| STOP | står stille og vender de andre |
+| BLAD | falder langsomt og tåler høje fald |
