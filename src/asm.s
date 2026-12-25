@@ -122,7 +122,12 @@ input:  lda #$ff
         lda $dc01
         and keyrow,y
         bne @next
-        tya
+        lda keyrow,y    ; række 4 (mellemrum, M) deles med museknappen på port 1
+        cmp #$10
+        bne @hit
+        lda _mbtn       ; museknap trykket (0): et klik må ikke tælle som mellemrum
+        beq @next
+@hit:   tya
         tax
         inx
 @next:  dey
