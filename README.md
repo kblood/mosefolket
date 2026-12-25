@@ -32,4 +32,4 @@ i bunden). Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forf
 ## Baner
 
 Fem baner. De første tre lærer GRAV, BRO og HUL; bane 4 kræver BLAD og bane 5 STOP.
-Når spillet starter, tegnes banerne og lægges i REU'en; det tager nogle sekunder.
+Spillet kører på både PAL og NTSC. Når spillet starter, tegnes banerne og lægges i REU'en; det tager nogle sekunder.

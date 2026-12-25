@@ -20,7 +20,7 @@ Kræver REU på mindst 512 KB.
 
 ## Kun brugeren kan
 
-- Prøve spillet på den rigtige C64 Ultimate med joystick.
+- Spille det med joystick og tastatur, høre lyden og vurdere, om det er sjovt.
 
 ## Teknik
 
@@ -40,5 +40,17 @@ Kræver REU på mindst 512 KB.
   (12,3 trin/s); joystick og taster 12/12; REU-beskeden vises uden REU og med 256 KB.
   Lydeffekterne er kun kodet, ikke lyttet til. Musikken er bekræftet som signal i en WAV-optagelse.
 
-Alle kriterier er opfyldt i VICE (PAL). Tilbage: prøve på rigtig C64 Ultimate, og at nogen spiller
-og lytter. NTSC er ikke testet.
+- Runde 3: testet på C64 Ultimate (firmware 1.2.1, PAL) over HTTP-API'et: REU-besked, alle 5 baner
+  vundet både med testudgaven og med klik i udgivelsesudgaven, pause/R/evnevalg, nederlag,
+  slutskærm, musik og 4 lydeffekter optaget fra lydstrømmen. NTSC testet i VICE.
+  Rettet: NTSC gik for hurtigt (nu 5 billeder pr. trin, node 11); bundlinjen blev tegnet helt om
+  og fik spillet til at hakke (100 trin tog 458 billeder, nu 404).
+
+## Sværhedsgrad (beregnet ud fra spillets egen logik)
+
+- Bane 1 og 3: ét klik, kan gives næsten hele banen. Meget lette.
+- Bane 2: BRO skal gives mellem ca. 4 og 11 s.
+- Bane 4: hver figur skal have BLAD inden ca. 7 s efter den er kommet ud; 8 BLAD til 6 figurer.
+- Bane 5: STOP skal gives mellem ca. 1 og 6 s. Sværest; pause (mellemrum) hjælper.
+
+Tilbage: at et menneske spiller og lytter.

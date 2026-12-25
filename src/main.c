@@ -16,7 +16,8 @@ extern u8 *bsrc; extern u8 *bdst; extern u8 bofs;
 #pragma zpsym("bofs")
 extern volatile u8 frames, curx, cury, fire, key;
 void irq_install(void);
-extern volatile u8 sfx, music_on;
+extern volatile u8 sfx, music_on, note_len;
+static u8 step_frames = 4;   /* billeder pr. logiktrin */
 
 enum { FX_NONE, FX_SKILL, FX_HOME, FX_SPLAT, FX_WIN };
 void blit(void);
@@ -408,12 +409,41 @@ static u8 give(u8 i, u8 sk)
     return 1;
 }
 
+/* bundlinjen tegnes helt ved banestart; derefter kun de felter, der har ændret sig,
+   ellers koster det flere billeder og spillet hakker */
+static u8 shown_skill, shown_out, shown_saved, shown_have[NSKILL];
+
+static void keep(u8 col, u8 row, u8 n)      /* gem n tegn i REU'ens arbejdskopi */
+{
+    u16 o = (u16)row * 320 + (u16)col * 8;
+    reu(STASH, (u16)(buf + o), o, 0, (u16)n * 8);
+}
+
+static void hud_update(void)
+{
+    u8 k;
+    for (k = 0; k < NSKILL; ++k) {
+        if (have[k] != shown_have[k]) {
+            shown_have[k] = have[k];
+            num(k * 8 + 5, 22, have[k], 1); keep(k * 8 + 5, 22, 1);
+        }
+    }
+    if (skill != shown_skill) {
+        text(shown_skill * 8, 23, "      "); keep(shown_skill * 8, 23, 6);
+        text(skill * 8, 23, "^^^^^^");       keep(skill * 8, 23, 6);
+        shown_skill = skill;
+    }
+    if (out != shown_out)     { shown_out = out;     num(12, 24, out, 2);   keep(12, 24, 2); }
+    if (saved != shown_saved) { shown_saved = saved; num(25, 24, saved, 2); keep(25, 24, 2); }
+}
+
 static void hud(void)
 {
     u8 k;
     for (k = 0; k < NSKILL; ++k) {
         text(k * 8, 22, skname[k]);
         num(k * 8 + 5, 22, have[k], 1);
+        shown_have[k] = have[k];
         text(k * 8, 23, k == skill ? "^^^^^^  " : "        ");
     }
     text(0, 24, "BANE    UDE   /     HJEM   /    TID     ");
@@ -421,6 +451,24 @@ static void hud(void)
     num(12, 24, out, 2);    num(15, 24, lv->total, 2);
     num(25, 24, saved, 2);  num(28, 24, lv->need, 2);
     num(36, 24, secs, 3);
+    shown_skill = skill; shown_out = out; shown_saved = saved;
+    reu(STASH, (u16)(buf + HUD_OFS), HUD_OFS, 0, HUD_LEN);
+}
+
+static void start_level(void)
+{
+    lv = &levels[level];
+    reu(FETCH, (u16)buf, (u16)level * 8000, 1, 8000);
+    reu(STASH, (u16)buf, 0, 0, 8000);
+    memset(st, 0, sizeof st);
+    out = saved = done = stopped = skill = paused = 0;
+    tick = 0;
+    secs = lv->secs;
+    memcpy(have, lv->skills, NSKILL);
+    while (skill < NSKILL - 1 && !have[skill]) ++skill;
+    fire = key = 0;
+    hud();
+    hudflip = 0;
 }
 
 static void flip(void)
@@ -477,21 +525,6 @@ static void title(const char *top, const char *a, const char *b)
     pause_frames(25);
     wait_fire();
     P8(0xD015) = 1;
-}
-
-static void start_level(void)
-{
-    lv = &levels[level];
-    reu(FETCH, (u16)buf, (u16)level * 8000, 1, 8000);
-    reu(STASH, (u16)buf, 0, 0, 8000);
-    memset(st, 0, sizeof st);
-    out = saved = done = stopped = skill = paused = 0;
-    tick = 0;
-    secs = lv->secs;
-    memcpy(have, lv->skills, NSKILL);
-    while (skill < NSKILL - 1 && !have[skill]) ++skill;
-    fire = key = 0;
-    hudflip = 1;
 }
 
 #ifdef AUTOTEST
@@ -562,7 +595,7 @@ static void play(void)
 {
     u8 i, last, sec = 0;
     start_level();
-#ifdef BENCH
+#if defined(BENCH) && !defined(PACE)
     {
         u8 n;
         for (n = 0; n < MAXC; ++n) {
@@ -573,10 +606,13 @@ static void play(void)
 #endif
     last = frames;
     for (;;) {
-        /* højst 12,5 trin i sekundet */
+        /* højst 12,5 trin i sekundet på PAL, 12 på NTSC */
 #ifdef BENCH
         {
             static u16 total; static u8 runs;
+#ifdef PACE              /* mål med fartloftet slået til */
+            while ((u8)(frames - last) < step_frames) ;
+#endif
             total += (u8)(frames - last);
             last = frames;
             if (++runs == 101) {
@@ -588,7 +624,7 @@ static void play(void)
             }
         }
 #else
-        while ((u8)(frames - last) < 4) ;
+        while ((u8)(frames - last) < step_frames) ;
         last = frames;
 #endif
 
@@ -613,8 +649,7 @@ static void play(void)
             if (++sec == 12) { sec = 0; if (secs) --secs; timeflip = 1; }
         }
         if (hudflip) {
-            hud();
-            reu(STASH, (u16)(buf + HUD_OFS), HUD_OFS, 0, HUD_LEN);
+            hud_update();
             hudflip = 0;
         }
         if (timeflip) {          /* kun tiden: tre tegn, ikke hele bundlinjen */
@@ -688,6 +723,11 @@ int main(void)
 
     buf = (u8 *)BITMAP_B;
     build_levels();
+
+    if (!P8(0x02A6)) {              /* KERNAL: 0 = NTSC, 60 billeder i sekundet */
+        step_frames = 5;
+        note_len = 11;
+    }
 
     __asm__("sei");
     P8(0x01) = 0x35;                /* kun I/O: BASIC og KERNAL væk */

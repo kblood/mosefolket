@@ -1,9 +1,10 @@
 ; Egen lille melodi (stemme 1+2) og lydeffekter (stemme 3). Kaldes fra raster-IRQ.
-        .export   music, _sfx, _music_on
+        .export   music, _sfx, _music_on, _note_len
 
 .data
 _sfx:      .byte 0
 _music_on: .byte 1
+_note_len: .byte 9          ; billeder pr. node (NTSC: 11)
 tempo:     .byte 1
 pos:       .byte 0
 fxtime:    .byte 0
@@ -44,7 +45,7 @@ music:  lda inited
         beq @done
         dec tempo
         bne @done
-        lda #9
+        lda _note_len
         sta tempo
         ldx pos
         lda mel_hi,x
