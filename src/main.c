@@ -487,13 +487,15 @@ static void pause_frames(u8 n)
 }
 
 /* vent på fyr eller en tast; testudgaven venter kun to sekunder */
+static void mouse(void);
+
 static void wait_fire(void)
 {
     fire = key = 0;
 #ifdef AUTOTEST
     pause_frames(100);
 #else
-    while (!fire && !key) ;
+    while (!fire && !key) mouse();     /* musen kan også starte og fortsætte */
     fire = key = 0;
 #endif
 }
@@ -557,8 +559,7 @@ static void autoplay(void)
 #endif
 
 /* 1351-mus i port 1: positionen står i SID's POT-registre ($D419 X, $D41A Y),
-   venstre knap er fyr-linjen på port 1 ($DC01 bit 4, lav når trykket).
-   Uden mus driver registrene (målt på C64 Ultimate), så musen slås først til ved et klik. */
+   venstre knap er fyr-linjen på port 1 (læst i IRQ'en som mbtn, 0 når trykket). */
 #ifdef MOUSEFAKE     /* test: musens tæller og knap styres fra RAM i stedet for SID og port 1 */
 #define MOUSE_X   0xCF00
 #define MOUSE_Y   0xCF01
@@ -571,7 +572,7 @@ static void autoplay(void)
 
 static void mouse(void)
 {
-    static u8 mx, my, mfire, mon;
+    static u8 mx, my, mfire, minit;
 #ifdef MOUSEFAKE
     u8 b = P8(MOUSE_BTN) & 0x10;
 #else
@@ -580,13 +581,7 @@ static void mouse(void)
     u8 nx = P8(MOUSE_X), ny = P8(MOUSE_Y);
     signed char dx, dy;
     int x, y;
-    if (!b && !mon) mon = 1;      /* første klik på port 1 slår musen til */
-    if (!mon) {                   /* uden mus driver registrene, så der styres ikke */
-        mx = nx;
-        my = ny;
-        mfire = 0;
-        return;
-    }
+    if (!minit) { mx = nx; my = ny; minit = 1; }
     dx = (signed char)(u8)(nx - mx);
     dy = (signed char)(u8)(ny - my);
     mx = nx;
@@ -603,7 +598,7 @@ static void mouse(void)
     if (y > 198) y = 198;
     curx = x;
     cury = y;
-    if (!b && !mfire) fire = 1;   /* nyt tryk på knappen */
+    if (!b && !mfire) fire = 1;   /* nyt tryk på venstre knap */
     mfire = !b;
 }
 

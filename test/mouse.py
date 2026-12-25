@@ -92,15 +92,14 @@ try:
     win = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "x64sc|vice|Vice|X64"], env=env, capture_output=True, text=True).stdout.split()
     for w in win:
         xdo("windowactivate", "--sync", w)
-    wr(s, 0xCF02, 0x10)                         # knap sluppet fra start (0 ville tælle som klik)
-    xdo("key", "KP_0")                          # start banen med joystick-fyr
-    run(s, 2)
-    wr(s, 0xCF00, 0x40); wr(s, 0xCF01, 0x40); wr(s, 0xCF02, 0x10)
+    wr(s, 0xCF02, 0x10)                         # knap sluppet fra start
+    wr(s, 0xCF00, 0x40); wr(s, 0xCF01, 0x40)
     run(s, 0.5)
-    wr(s, 0xCF00, 0x4A); run(s, 0.6)            # uden klik er musen slukket
-    check("mus uden klik flytter ikke", peek(s, "_curx") == 80, f"curx={peek(s, '_curx')}")
-    wr(s, 0xCF02, 0x00); run(s, 0.3)            # første klik slår musen til
-    wr(s, 0xCF02, 0x10); run(s, 0.3)
+    wr(s, 0xCF02, 0x00); run(s, 0.2)            # klik på titelskærmen starter banen uden tastatur
+    wr(s, 0xCF02, 0x10); run(s, 2)
+    check("klik på titel starter banen", peek(s, "_out") > 0 or peek(s, "_curx") != 80, f"ude={peek(s, '_out')}")
+    wr(s, 0xCF00, 0x4A); run(s, 0.6)            # mus virker uden klik i banen
+    check("mus flytter uden forudgående klik", peek(s, "_curx") != 80, f"curx={peek(s, '_curx')}")
     wr(s, 0xCF00, 0x40); run(s, 0.4)            # udgangspunkt
     x0, y0 = peek(s, "_curx"), peek(s, "_cury")
     wr(s, 0xCF00, 0x4A); run(s, 0.6)            # +10 -> begrænses til +6

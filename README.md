@@ -20,7 +20,7 @@ ROM-mappen sættes med `VICE_ROMS`).
 
 Joystick i port 2 eller 1351-mus i port 1 flytter sigtekornet, fyr (eller venstre museknap) giver den
 valgte evne til en figur (eller vælger en evne i bunden).
-Musen slås til ved første klik på museknappen; uden mus driver den ikke. Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forfra, M slår musikken til og fra.
+Musen kan styre alt: klik på titelskærmen starter banen, klik på bundlinjen vælger evne, klik på en figur giver den evnen, og klik fortsætter efter en bane. Joystick og tastatur virker også. Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forfra, M slår musikken til og fra.
 
 | Evne | |
 |---|---|
