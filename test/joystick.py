@@ -131,6 +131,12 @@ try:
     press(s, "r")
     after = peek(s, "_out")
     check("R starter banen forfra", before > 2 and after < before, f"figurer ude {before} -> {after}")
+    skill = peek(s, "_skill")
+    press(s, "m")
+    check("M slår musik fra", peek(s, "_music_on") == 0, peek(s, "_music_on"))
+    check("M ændrer ikke evne", peek(s, "_skill") == skill)
+    press(s, "m")
+    check("M slår musik til igen", peek(s, "_music_on") == 1, peek(s, "_music_on"))
 finally:
     os.killpg(vice.pid, 9)
     wm.kill()

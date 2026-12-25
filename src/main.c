@@ -563,6 +563,13 @@ static void input(void)
         key = 0;
         if (k <= NSKILL) skill = k - 1;
         else if (k == 6) paused ^= 1;
+        else if (k == 8) {
+            music_on ^= 1;
+            if (!music_on) {            /* stop stemme 1 og 2 med det samme */
+                P8(0xD404) = 0;
+                P8(0xD40B) = 0;
+            }
+        }
         else start_level();
         hudflip = 1;
     }

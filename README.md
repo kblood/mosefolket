@@ -19,7 +19,7 @@ ROM-mappen sættes med `VICE_ROMS`).
 ## Styring
 
 Joystick i port 2 flytter sigtekornet, fyr giver den valgte evne til en figur (eller vælger en evne
-i bunden). Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forfra.
+i bunden). Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forfra, M slår musikken til og fra.
 
 | Evne | |
 |---|---|

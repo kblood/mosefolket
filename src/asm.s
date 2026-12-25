@@ -115,7 +115,7 @@ input:  lda #$ff
 @fs:    sty oldfire
         ; taster: 1-5, 6 = mellemrum, 7 = R
         ldx #0
-        ldy #6
+        ldy #7
 @scan:  lda keycol,y
         sta $dc00
         lda $dc01
@@ -152,8 +152,8 @@ input:  lda #$ff
         sta $d001
         rts
 
-keycol: .byte $7f,$7f,$fd,$fd,$fb,$7f,$fb
-keyrow: .byte $01,$08,$01,$08,$01,$10,$02
+keycol: .byte $7f,$7f,$fd,$fd,$fb,$7f,$fb,$ef   ; 1-5, mellemrum, R, M
+keyrow: .byte $01,$08,$01,$08,$01,$10,$02,$10
 
 ; 8 rækker a 2 bytes fra _bsrc ind i bitmappen ved _bdst (+ _bofs 0-7)
 _blit:  lda #0
