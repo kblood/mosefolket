@@ -14,7 +14,7 @@ extern u8 *bsrc; extern u8 *bdst; extern u8 bofs;
 #pragma zpsym("bsrc")
 #pragma zpsym("bdst")
 #pragma zpsym("bofs")
-extern volatile u8 frames, curx, cury, fire, key;
+extern volatile u8 frames, curx, cury, fire, key, mbtn;
 void irq_install(void);
 extern volatile u8 sfx, music_on, note_len;
 static u8 step_frames = 4;   /* billeder pr. logiktrin */
@@ -556,9 +556,61 @@ static void autoplay(void)
 }
 #endif
 
+/* 1351-mus i port 1: positionen står i SID's POT-registre ($D419 X, $D41A Y),
+   venstre knap er fyr-linjen på port 1 ($DC01 bit 4, lav når trykket).
+   Uden mus driver registrene (målt på C64 Ultimate), så musen slås først til ved et klik. */
+#ifdef MOUSEFAKE     /* test: musens tæller og knap styres fra RAM i stedet for SID og port 1 */
+#define MOUSE_X   0xCF00
+#define MOUSE_Y   0xCF01
+#define MOUSE_BTN 0xCF02
+#else
+#define MOUSE_X   0xD419
+#define MOUSE_Y   0xD41A
+#define MOUSE_BTN 0xD41A /* ikke brugt, se mbtn */
+#endif
+
+static void mouse(void)
+{
+    static u8 mx, my, mfire, mon;
+#ifdef MOUSEFAKE
+    u8 b = P8(MOUSE_BTN) & 0x10;
+#else
+    u8 b = mbtn;
+#endif
+    u8 nx = P8(MOUSE_X), ny = P8(MOUSE_Y);
+    signed char dx, dy;
+    int x, y;
+    if (!b && !mon) mon = 1;      /* første klik på port 1 slår musen til */
+    if (!mon) {                   /* uden mus driver registrene, så der styres ikke */
+        mx = nx;
+        my = ny;
+        mfire = 0;
+        return;
+    }
+    dx = (signed char)(u8)(nx - mx);
+    dy = (signed char)(u8)(ny - my);
+    mx = nx;
+    my = ny;
+    if (dx > 6) dx = 6;
+    if (dx < -6) dx = -6;
+    if (dy > 6) dy = 6;
+    if (dy < -6) dy = -6;
+    x = curx + dx;
+    y = cury + dy;
+    if (x < 0) x = 0;
+    if (x > 159) x = 159;
+    if (y < 0) y = 0;
+    if (y > 198) y = 198;
+    curx = x;
+    cury = y;
+    if (!b && !mfire) fire = 1;   /* nyt tryk på knappen */
+    mfire = !b;
+}
+
 static void input(void)
 {
     u8 i, k = key;
+    mouse();
     if (k) {
         key = 0;
         if (k <= NSKILL) skill = k - 1;
@@ -748,7 +800,7 @@ int main(void)
     for (;;) ;
 #endif
 #ifndef BENCH
-    title("MOSEFOLKET", "FOER MOSEFOLKET HJEM TIL LYGTEN", "JOYSTICK I PORT 2 - TASTER 1-5");
+    title("MOSEFOLKET", "FOER MOSEFOLKET HJEM TIL LYGTEN", "JOYSTICK PORT 2 ELLER MUS PORT 1");
 #endif
 #ifdef START
     level = START;

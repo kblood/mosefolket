@@ -7,6 +7,7 @@ cc="cl65 -t c64 -C mose.cfg -Oirs -Cl"
 src="src/main.c src/asm.s src/sound.s"
 $cc -DAUTOTEST -DNOMOVES -o build/neg.prg $src 2>/dev/null
 $cc -DBENCH -DSTART=2 -o build/bench.prg $src 2>/dev/null
+$cc -DMOUSEFAKE -Ln build/mousefake.lbl -o build/mousefake.prg $src 2>/dev/null
 $cc -DBENCH -DPACE -o build/pace.prg $src 2>/dev/null
 rm -f src/*.o
 test/run.sh build/mosefolket-test.prg build/levels.png 800000000   # alle baner: VUNDET J
@@ -18,3 +19,4 @@ test/run.sh build/pace.prg build/pace.png 130000000                 # PAL: 100 t
 VICE_EXTRA=-ntsc test/run.sh build/pace.prg build/pace-ntsc.png 130000000   # NTSC: 505
 VICE_EXTRA=-ntsc test/run.sh build/mosefolket-test.prg build/ntsc.png 900000000   # NTSC: VUNDET J
 test/joystick.py
+test/mouse.py

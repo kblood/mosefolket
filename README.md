@@ -18,8 +18,9 @@ ROM-mappen sættes med `VICE_ROMS`).
 
 ## Styring
 
-Joystick i port 2 flytter sigtekornet, fyr giver den valgte evne til en figur (eller vælger en evne
-i bunden). Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forfra, M slår musikken til og fra.
+Joystick i port 2 eller 1351-mus i port 1 flytter sigtekornet, fyr (eller venstre museknap) giver den
+valgte evne til en figur (eller vælger en evne i bunden).
+Musen slås til ved første klik på museknappen; uden mus driver den ikke. Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forfra, M slår musikken til og fra.
 
 | Evne | |
 |---|---|

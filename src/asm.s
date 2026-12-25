@@ -2,7 +2,7 @@
         .export   _irq_install, _blit, _getpix
         .exportzp _gx, _gy
         .import   _buf, _rowlo, _rowhi
-        .export   _frames, _curx, _cury, _fire, _key
+        .export   _frames, _curx, _cury, _fire, _key, _mbtn
         .exportzp _bsrc, _bdst, _bofs
         .import   _masktab, music
 
@@ -22,6 +22,7 @@ _curx:   .byte 80
 _cury:   .byte 100
 _fire:   .byte 0
 _key:    .byte 0
+_mbtn:   .byte $10    ; 1351-mus: venstre knap på port 1 (bit 4 af $DC01, 0 = trykket)
 oldfire: .byte 0
 oldkey:  .byte 0
 
@@ -128,6 +129,9 @@ input:  lda #$ff
         bpl @scan
         lda #$ff
         sta $dc00
+        lda $dc01       ; port 1 læses her, mens $dc00 er $ff, så tastaturet ikke blander sig
+        and #$10
+        sta _mbtn
         cpx oldkey
         beq @sp
         stx oldkey
