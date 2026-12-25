@@ -11,6 +11,8 @@ lygten. Kræver en REU på mindst 512 KB.
 VICE: `x64sc -reu -reusize 512 -autostartprgmode 1 build/mosefolket.prg`
 C64 Ultimate: slå REU til (mindst 512 KB) og start .prg-filen.
 
+`test/all.sh` bygger og kører alle test. Den kræver VICE, xvfb, xdotool, openbox og python3-pil.
+
 `test/run.sh <prg> <billede.png> [cyklusser] [reu-KB|0]` kører uden vindue (kræver VICE og xvfb;
 ROM-mappen sættes med `VICE_ROMS`).
 
@@ -26,3 +28,8 @@ i bunden). Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forf
 | BRO  | bygger en trappe på 12 trin |
 | STOP | står stille og vender de andre |
 | BLAD | falder langsomt og tåler høje fald |
+
+## Baner
+
+Fem baner. De første tre lærer GRAV, BRO og HUL; bane 4 kræver BLAD og bane 5 STOP.
+Når spillet starter, tegnes banerne og lægges i REU'en; det tager nogle sekunder.

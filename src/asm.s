@@ -1,8 +1,10 @@
 ; Raster-IRQ (billedtæller, joystick, taster, sigtekorn) og blitter til figurerne.
-        .export   _irq_install, _blit
+        .export   _irq_install, _blit, _getpix
+        .exportzp _gx, _gy
+        .import   _buf, _rowlo, _rowhi
         .export   _frames, _curx, _cury, _fire, _key
         .exportzp _bsrc, _bdst, _bofs
-        .import   _masktab
+        .import   _masktab, music
 
 .zeropage
 _bsrc:  .res 2
@@ -10,6 +12,9 @@ _bdst:  .res 2
 _bofs:  .res 1
 btmp:   .res 1
 brow:   .res 1
+_gx:    .res 1
+_gy:    .res 1
+gptr:   .res 2
 
 .data
 _frames: .byte 0
@@ -58,6 +63,7 @@ irq:    pha
         sta $d019
         inc _frames
         jsr input
+        jsr music
         pla
         tay
         pla
@@ -196,4 +202,47 @@ _blit:  lda #0
         sta brow
         cmp #16
         bne @row
+        rts
+
+; pixelværdi 0-3 ved (_gx,_gy) i den skjulte bitmap (sidealigneret)
+_getpix:
+        lda _gx
+        cmp #160
+        bcs @wall
+        ldy _gy
+        cpy #176
+        bcs @empty
+        and #$fc
+        asl a
+        tax
+        lda #0
+        rol a
+        sta gptr+1
+        txa
+        clc
+        adc _rowlo,y
+        sta gptr
+        lda gptr+1
+        adc _rowhi,y
+        adc _buf+1
+        sta gptr+1
+        lda _gx
+        and #3
+        tax
+        ldy #0
+        lda (gptr),y
+@sh:    cpx #3
+        bcs @done
+        lsr a
+        lsr a
+        inx
+        bne @sh
+@done:  and #3
+        ldx #0
+        rts
+@wall:  lda #3
+        ldx #0
+        rts
+@empty: lda #0
+        tax
         rts

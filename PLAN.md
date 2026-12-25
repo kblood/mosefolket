@@ -9,14 +9,14 @@ Kræver REU på mindst 512 KB.
 - [x] `./build.sh` bygger `build/mosefolket.prg` uden fejl
 - [x] Uden REU (eller med under 512 KB) viser spillet en tydelig besked
 - [x] Baner ligger i REU og hentes med DMA hvert billede (dobbeltbuffer)
-- [ ] Figurer går, falder, vender, dør ved højt fald og reddes ved lygten
-- [ ] Fem evner virker: GRAV, HUL, BRO, STOP, BLAD
-- [ ] Joystick i port 2 og taster 1-5, mellemrum (pause), R (forfra)
-- [ ] Mindst 5 baner, alle bevist løselige af den automatiske test
-- [ ] Titelskærm, vundet/tabt og slutskærm
-- [ ] Egen SID-musik og lydeffekter
-- [ ] Spilbar hastighed på PAL (mindst 10 logiktrin i sekundet med 20 figurer)
-- [ ] README med styring og sådan køres det (VICE og C64 Ultimate)
+- [x] Figurer går, falder, vender, dør ved højt fald og reddes ved lygten
+- [x] Fem evner virker: GRAV, HUL, BRO, STOP, BLAD
+- [x] Joystick i port 2 og taster 1-5, mellemrum (pause), R (forfra)
+- [x] Mindst 5 baner, alle bevist løselige af den automatiske test
+- [x] Titelskærm, vundet/tabt og slutskærm
+- [x] Egen SID-musik og lydeffekter
+- [x] Spilbar hastighed på PAL (mindst 10 logiktrin i sekundet med 20 figurer)
+- [x] README med styring og sådan køres det (VICE og C64 Ultimate)
 
 ## Kun brugeren kan
 
@@ -35,3 +35,10 @@ Kræver REU på mindst 512 KB.
   256 KB vises beskeden. Fejl fundet: indlejret `?:` i cc65 gav BRO tilstanden STOP; nu en tabel.
   Næste: baner der beviser STOP og BLAD (mindst 5 i alt), mål hastighed med 20 figurer, titelskærm,
   musik og lyd.
+- Runde 2: bane 4 (BLAD) og 5 (STOP), titel-, vundet-, tabt- og slutskærm, egen melodi og lydeffekter.
+  `test/all.sh`: bane 1-5 vundet; uden træk vindes ingen; 100 trin med 20 figurer på 407 billeder
+  (12,3 trin/s); joystick og taster 12/12; REU-beskeden vises uden REU og med 256 KB.
+  Lydeffekterne er kun kodet, ikke lyttet til. Musikken er bekræftet som signal i en WAV-optagelse.
+
+Alle kriterier er opfyldt i VICE (PAL). Tilbage: prøve på rigtig C64 Ultimate, og at nogen spiller
+og lytter. NTSC er ikke testet.

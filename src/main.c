@@ -16,6 +16,9 @@ extern u8 *bsrc; extern u8 *bdst; extern u8 bofs;
 #pragma zpsym("bofs")
 extern volatile u8 frames, curx, cury, fire, key;
 void irq_install(void);
+extern volatile u8 sfx, music_on;
+
+enum { FX_NONE, FX_SKILL, FX_HOME, FX_SPLAT, FX_WIN };
 void blit(void);
 
 u8 masktab[256];
@@ -61,9 +64,10 @@ static u8 reu_ok(void)
 #define MOSS 2
 #define STONE 3
 
-static u8 *buf;           /* bitmappen der tegnes i (skjult) */
+u8 *buf;                  /* bitmappen der tegnes i (skjult) */
 static u8 back;           /* 0 = A skjult, 1 = B skjult */
 static u16 rowofs[200];
+u8 rowlo[200], rowhi[200];
 
 static void pset(u8 x, u8 y, u8 c)
 {
@@ -72,12 +76,12 @@ static void pset(u8 x, u8 y, u8 c)
     *p = (u8)((*p & ~(3 << sh)) | (c << sh));
 }
 
-static u8 get(u8 x, u8 y)
-{
-    if (x >= 160) return STONE;       /* også negative x (ombrudt) */
-    if (y >= FIELD_H) return 0;
-    return (u8)(buf[rowofs[y] + ((u16)(x & 0xFC) << 1)] >> ((3 - (x & 3)) << 1)) & 3;
-}
+/* pixel i banen: væg uden for siderne (også negative x, ombrudt), tomt under bunden */
+extern u8 gx, gy;
+#pragma zpsym("gx")
+#pragma zpsym("gy")
+u8 getpix(void);
+#define get(x, y) (gx = (x), gy = (y), getpix())
 
 /* sæt pixel i banen: i den skjulte bitmap og i REU'ens arbejdskopi */
 static void terrain(u8 x, u8 y, u8 c)
@@ -97,18 +101,23 @@ static const u16 alpha[26] = {
 static const u16 digit[10] = {
     075557, 026227, 061247, 061216, 055711, 074616, 034657, 071222, 075757, 075711 };
 
+static u16 glyph(char c)
+{
+    if (c >= 'a' && c <= 'z') return alpha[c - 'a'];
+    if (c >= 'A' && c <= 'Z') return alpha[c - 'A'];
+    if (c >= '0' && c <= '9') return digit[c - '0'];
+    if (c == '/') return 011244;
+    if (c == '-') return 000700;
+    if (c == '!') return 022202;
+    if (c == '^') return 000007;
+    return 0;
+}
+
 static void chr(u8 col, u8 row, char c)
 {
-    u16 g = 0;
+    u16 g = glyph(c);
     u8 i, bits, b;
     u8 *p = buf + (u16)row * 320 + (u16)col * 8;
-    if (c >= 'a' && c <= 'z') g = alpha[c - 'a'];
-    else if (c >= 'A' && c <= 'Z') g = alpha[c - 'A'];
-    else if (c >= '0' && c <= '9') g = digit[c - '0'];
-    else if (c == '/') g = 011244;
-    else if (c == '-') g = 000700;
-    else if (c == '!') g = 022202;
-    else if (c == '^') g = 000007;
     p[0] = 0; p[6] = 0; p[7] = 0;
     for (i = 5; i; --i) {
         bits = (u8)g & 7; g >>= 3;
@@ -117,6 +126,21 @@ static void chr(u8 col, u8 row, char c)
         if (bits & 2) b |= 0x30;
         if (bits & 1) b |= 0x0C;
         p[i] = b;
+    }
+}
+
+/* skrift i tredobbelt størrelse, til titlen */
+static void big(u8 x, u8 y, const char *s, u8 colour)
+{
+    u8 r, k, i, j;
+    u16 g;
+    for (; *s; ++s, x += 12) {
+        g = glyph(*s);
+        for (r = 0; r < 5; ++r)
+            for (k = 0; k < 3; ++k)
+                if (g & (0x4000 >> (r * 3 + k)))
+                    for (j = 0; j < 4; ++j)
+                        for (i = 0; i < 3; ++i) pset(x + k * 3 + i, y + r * 4 + j, colour);
     }
 }
 
@@ -151,7 +175,8 @@ static const char *const art[NFRAMES] = {
     "egge" ".ee." "bbbb" ".bb." ".bb." ".bb." ".bb." "bbbb",
 };
 
-static u8 shapes[NFRAMES][2][4][16];
+/* ligger i den ledige RAM under C-stakken: $C000-$C7FF */
+#define shapes (*(u8 (*)[NFRAMES][2][4][16])0xC000)
 
 static void make_shapes(void)
 {
@@ -175,14 +200,18 @@ static void make_shapes(void)
                 }
 }
 
-static void draw(u8 f, u8 left, u8 x, u8 y)
+static u8 *framelo[NFRAMES * 2];
+static u8 df, dx, dy;          /* parametre uden om cc65's softwarestak */
+
+static void draw_fast(void)
 {
-    if (y > FIELD_H - 8 || x > 156) return;
-    bsrc = shapes[f][left][x & 3];
-    bdst = buf + (u16)(y >> 3) * 320 + ((u16)(x & 0xFC) << 1);
-    bofs = y & 7;
+    if (dy > FIELD_H - 8 || dx > 156) return;
+    bsrc = framelo[df] + ((dx & 3) << 4);
+    bdst = buf + rowofs[dy & 0xF8] + ((u16)(dx & 0xFC) << 1);
+    bofs = dy & 7;
     blit();
 }
+#define draw(f, left, x, y) (df = (u8)(((f) << 1) | (left)), dx = (x), dy = (y), draw_fast())
 
 /* ---------- baner ---------- */
 enum { SK_DIG, SK_TUN, SK_BRIDGE, SK_STOP, SK_LEAF, NSKILL };
@@ -205,32 +234,50 @@ static const Box box2[] = { WALLS,
 static const Box box3[] = { WALLS,
     {4, 120, 152, 16, DIRT}, {76, 64, 20, 56, DIRT}, {0,0,0,0,0} };
 
+static const Box box4[] = { WALLS,
+    {4, 40, 56, 8, DIRT}, {4, 140, 152, 16, DIRT}, {0,0,0,0,0} };
+static const Box box5[] = { WALLS,
+    {4, 120, 116, 16, DIRT}, {0,0,0,0,0} };
+
 static const Level levels[] = {
     { 16, 38, 136, 80, 8, 6, {2, 0, 0, 1, 0}, 120, box1 },
     { 16, 102, 136, 104, 8, 5, {0, 0, 3, 1, 0}, 120, box2 },
     { 16, 102, 136, 104, 8, 7, {0, 2, 0, 1, 0}, 120, box3 },
+    { 16, 22, 136, 124, 6, 6, {0, 0, 0, 0, 8}, 120, box4 },
+    { 56, 102, 20, 104, 8, 7, {0, 0, 0, 1, 0}, 100, box5 },
 };
 #define NLEVEL (sizeof levels / sizeof levels[0])
 
-/* tegn alle baner én gang og gem dem i REU bank 1 */
+/* tegn alle baner én gang og gem dem i REU bank 1.
+   Kasserne ligger altid på 4-pixels grænser, så der skrives en byte ad gangen. */
+static const u8 soil[8] = { 0x55, 0x55, 0x51, 0x55, 0x55, 0x15, 0x55, 0x45 };
+
+static void make_table(void)
+{
+    u8 n;
+    for (n = 0; n < NFRAMES * 2; ++n) framelo[n] = shapes[n >> 1][n & 1][0];
+}
+
 static void build_levels(void)
 {
-    u8 l, x, y, c;
+    u8 l, y, k, n, v;
+    u8 *p;
     const Box *b;
     for (l = 0; l < NLEVEL; ++l) {
         memset(buf, 0, 8000);
-        for (b = levels[l].box; b->w; ++b)
-            for (y = b->y; y < b->y + b->h; ++y)
-                for (x = b->x; x != (u8)(b->x + b->w); ++x) {
-                    c = b->c;
-                    if (c == DIRT) {
-                        if (y == b->y) c = MOSS;
-                        else if ((u8)(x * 7 + y * 13) % 11 == 0) c = 0;
-                    } else if ((y & 7) == 0 || ((x + (y & 8 ? 2 : 0)) & 3) == 0) {
-                        c = DIRT;
-                    }
-                    pset(x, y, c);
+        for (b = levels[l].box; b->w; ++b) {
+            n = b->w >> 2;
+            for (y = b->y; y < b->y + b->h; ++y) {
+                p = buf + rowofs[y] + ((u16)b->x << 1);
+                for (k = 0; k < n; ++k, p += 8) {
+                    if (b->c == DIRT)
+                        v = y == b->y ? 0xAA : soil[(u8)(k * 3 + y * 5) & 7];
+                    else
+                        v = !(y & 7) ? 0x55 : (y & 8) ? 0xF7 : 0x7F;
+                    *p = v;
                 }
+            }
+        }
         reu(STASH, (u16)buf, (u16)l * 8000, 1, 8000);
     }
 }
@@ -239,12 +286,15 @@ static void build_levels(void)
 enum { S_NONE, S_WALK, S_FALL, S_STOP, S_DIG, S_TUN, S_BRIDGE, S_SPLAT, S_HOME };
 #define MAXC 20
 static u8 st[MAXC], cx[MAXC], cy[MAXC], lft[MAXC], fall[MAXC], cnt[MAXC], leaf[MAXC], going[MAXC];
-static u8 level, out, saved, done, skill, have[NSKILL], paused, hudflip;
+static u8 stopped, timeflip;
+u8 skill, level, paused, have[NSKILL];
+u8 out;
+static u8 saved, done, hudflip;
 static u16 tick, secs;
 static const Level *lv;
 
 #define SOLID(x, y) (get((u8)(x), (u8)(y)) != 0)
-static u8 support(u8 x, u8 y) { return SOLID(x + 1, y + 8) || SOLID(x + 2, y + 8); }
+#define support(x, y) (gx = (u8)((x) + 1), gy = (u8)((y) + 8), getpix() || (++gx, getpix()))
 
 static void turn(u8 i) { lft[i] ^= 1; }
 
@@ -253,7 +303,7 @@ static void walk(u8 i)
     u8 x = cx[i], y = cy[i], nx, f, h, j;
     nx = lft[i] ? x - 1 : x + 1;
     if (nx > 156) { turn(i); return; }
-    for (j = 0; j < MAXC; ++j)          /* stoppere vender de andre */
+    if (stopped) for (j = 0; j < MAXC; ++j)   /* stoppere vender de andre */
         if (st[j] == S_STOP && (u8)(cy[j] - y + 6) < 13 &&
             (lft[i] ? (u8)(x - cx[j] - 1) < 3 : (u8)(cx[j] - x - 1) < 3)) { turn(i); return; }
     f = lft[i] ? nx + 1 : nx + 2;
@@ -263,9 +313,9 @@ static void walk(u8 i)
         y -= h;
     }
     cx[i] = nx;
-    for (h = 0; h < 3 && !support(nx, y); ++h) ++y;
+    for (h = 0; !support(nx, y); ++h, ++y)
+        if (h == 3) { st[i] = S_FALL; fall[i] = h; break; }
     cy[i] = y;
-    if (!support(nx, y)) { st[i] = S_FALL; fall[i] = h; }
 }
 
 static u8 ahead(u8 i)    /* noget at grave i foran figuren? 0 nej, 1 jord, 2 sten */
@@ -289,6 +339,7 @@ static void step(u8 i)
             if (support(cx[i], cy[i])) {
                 st[i] = (fall[i] > 50 && !leaf[i]) ? S_SPLAT : S_WALK;
                 cnt[i] = 12;
+                if (st[i] == S_SPLAT) sfx = FX_SPLAT;
                 return;
             }
             ++cy[i];
@@ -334,7 +385,7 @@ static void step(u8 i)
     }
     if (st[i] != S_NONE && st[i] != S_SPLAT && st[i] != S_STOP &&
         (u8)(cx[i] + 1 - lv->gx) < 4 && (u8)(cy[i] + 7 - lv->gy) < 17) {
-        st[i] = S_NONE; ++saved; ++done;
+        st[i] = S_NONE; ++saved; ++done; sfx = FX_HOME;
     }
 }
 
@@ -351,7 +402,9 @@ static u8 give(u8 i, u8 sk)
         st[i] = skill_state[sk];
         cnt[i] = 0; going[i] = 0;
     }
+    if (sk == SK_STOP) ++stopped;
     --have[sk];
+    sfx = FX_SKILL;
     return 1;
 }
 
@@ -379,13 +432,51 @@ static void flip(void)
     buf = (u8 *)(back ? BITMAP_B : BITMAP_A);
 }
 
+static void pause_frames(u8 n)
+{
+    u8 f;
+    for (; n; --n) { f = frames; while (frames == f) ; }
+}
+
+/* vent på fyr eller en tast; testudgaven venter kun to sekunder */
+static void wait_fire(void)
+{
+    fire = key = 0;
+#ifdef AUTOTEST
+    pause_frames(100);
+#else
+    while (!fire && !key) ;
+    fire = key = 0;
+#endif
+}
+
 static void message(const char *s)
 {
-    u8 f, n;
     reu(FETCH, (u16)buf, 0, 0, 8000);
-    text((u8)(40 - strlen(s)) / 2, 10, s);
+    text((u8)(40 - strlen(s)) / 2, 8, s);
+    text(16, 11, "TRYK FYR");
+    P8(0xD015) = 0;            /* sigtekornet væk fra teksten */
     flip();
-    for (n = 0; n < 100; ++n) { f = frames; while (frames == f) ; }
+    pause_frames(25);
+    wait_fire();
+    P8(0xD015) = 1;
+}
+
+static void title(const char *top, const char *a, const char *b)
+{
+    u8 i;
+    memset(buf, 0, 8000);
+    big((u8)(160 - strlen(top) * 12) / 2, 24, top, MOSS);
+    text((u8)(40 - strlen(a)) / 2, 8, a);
+    text((u8)(40 - strlen(b)) / 2, 10, b);
+    for (i = 0; i < 8; ++i) draw(F_WALK1 + (i & 1), 0, 30 + i * 13, 120);
+    draw(F_LAMP1, 0, 140, 112); draw(F_LAMP2, 0, 140, 120);
+    text(16, 20, "TRYK FYR");
+    P8(0xD015) = 0;
+    flip();
+    pause_frames(25);
+    wait_fire();
+    P8(0xD015) = 1;
 }
 
 static void start_level(void)
@@ -394,35 +485,40 @@ static void start_level(void)
     reu(FETCH, (u16)buf, (u16)level * 8000, 1, 8000);
     reu(STASH, (u16)buf, 0, 0, 8000);
     memset(st, 0, sizeof st);
-    out = saved = done = skill = paused = 0;
+    out = saved = done = stopped = skill = paused = 0;
     tick = 0;
     secs = lv->secs;
     memcpy(have, lv->skills, NSKILL);
+    while (skill < NSKILL - 1 && !have[skill]) ++skill;
     fire = key = 0;
     hudflip = 1;
 }
 
 #ifdef AUTOTEST
-/* banens løsning: giv evnen til den første gående figur i feltet */
-typedef struct { u8 level, skill, xmin, xmax, left; } Move;
+/* banens løsning: giv evnen til den første figur, der passer */
+typedef struct { u8 level, skill, state, xmin, xmax, ymin, every; } Move;
 static const Move moves[] = {
-    { 0, SK_DIG, 44, 52, 0 },
-    { 1, SK_BRIDGE, 57, 60, 0 },
-    { 2, SK_TUN, 30, 60, 0 },
+    { 0, SK_DIG,    S_WALK, 44, 52,  0, 0 },
+    { 1, SK_BRIDGE, S_WALK, 57, 60,  0, 0 },
+    { 2, SK_TUN,    S_WALK, 30, 60,  0, 0 },
+    { 3, SK_LEAF,   S_FALL,  0, 159, 40, 1 },
+    { 4, SK_STOP,   S_WALK, 90, 96,  0, 0 },
 };
 static u8 moved;
 static u8 res[8], rs[8], ro[8];
 static void autoplay(void)
 {
     u8 i, m;
+#ifdef NOMOVES
+    return;
+#endif
     for (m = 0; m < sizeof moves / sizeof moves[0]; ++m) {
-        if (moves[m].level != level || (moved & (1 << m))) continue;
-        for (i = 0; i < MAXC; ++i)
-            if (st[i] == S_WALK && lft[i] == moves[m].left && cx[i] >= moves[m].xmin && cx[i] <= moves[m].xmax) {
-                if (give(i, moves[m].skill)) { moved |= 1 << m; hudflip = 1; }
-                break;
+        if (moves[m].level != level || (!moves[m].every && (moved & (1 << m)))) continue;
+        for (i = 0; i < out; ++i)
+            if (st[i] == moves[m].state && (moves[m].state != S_WALK || !lft[i]) &&
+                cx[i] >= moves[m].xmin && cx[i] <= moves[m].xmax && cy[i] >= moves[m].ymin) {
+                if (give(i, moves[m].skill)) { moved |= 1 << m; hudflip = 1; if (!moves[m].every) break; }
             }
-        return;
     }
 }
 #endif
@@ -466,11 +562,35 @@ static void play(void)
 {
     u8 i, last, sec = 0;
     start_level();
+#ifdef BENCH
+    {
+        u8 n;
+        for (n = 0; n < MAXC; ++n) {
+            st[n] = S_WALK; cx[n] = 8 + n * 7; cy[n] = 112; lft[n] = n & 1; leaf[n] = 0;
+        }
+        out = MAXC;
+    }
+#endif
     last = frames;
     for (;;) {
         /* højst 12,5 trin i sekundet */
+#ifdef BENCH
+        {
+            static u16 total; static u8 runs;
+            total += (u8)(frames - last);
+            last = frames;
+            if (++runs == 101) {
+                reu(FETCH, (u16)buf, 0, 0, 8000);
+                text(6, 8, "100 TRIN I      BILLEDER");
+                num(17, 8, total, 5);
+                flip();
+                for (;;) ;
+            }
+        }
+#else
         while ((u8)(frames - last) < 4) ;
         last = frames;
+#endif
 
         reu(FETCH, (u16)buf, 0, 0, 8000);      /* ren bane fra REU */
         input();
@@ -490,12 +610,17 @@ static void play(void)
                     if (s != saved || d != done) hudflip = 1;
                 }
             ++tick;
-            if (++sec == 12) { sec = 0; if (secs) --secs; hudflip = 1; }
+            if (++sec == 12) { sec = 0; if (secs) --secs; timeflip = 1; }
         }
         if (hudflip) {
             hud();
             reu(STASH, (u16)(buf + HUD_OFS), HUD_OFS, 0, HUD_LEN);
             hudflip = 0;
+        }
+        if (timeflip) {          /* kun tiden: tre tegn, ikke hele bundlinjen */
+            num(36, 24, secs, 3);
+            reu(STASH, (u16)(buf + 24 * 320 + 36 * 8), 24 * 320 + 36 * 8, 0, 24);
+            timeflip = 0;
         }
         draw(F_STUMP1, 0, lv->ex, lv->ey);      draw(F_STUMP2, 0, lv->ex, lv->ey + 8);
         draw(F_LAMP1, 0, lv->gx, lv->gy);       draw(F_LAMP2, 0, lv->gx, lv->gy + 8);
@@ -510,7 +635,7 @@ static void play(void)
 #endif
         flip();
 
-        if ((out == lv->total && done == out) || !secs) return;
+        if ((out == lv->total && (u8)(done + stopped) == out) || !secs) return;
     }
 }
 
@@ -548,7 +673,7 @@ int main(void)
     }
     clrscr();
     cputs("MOSEFOLKET GOER KLAR...\r\n");
-    for (i = 0; i < 200; ++i) rowofs[i] = (i >> 3) * 320 + (i & 7);
+    for (i = 0; i < 200; ++i) { rowofs[i] = (i >> 3) * 320 + (i & 7); rowlo[i] = (u8)rowofs[i]; rowhi[i] = rowofs[i] >> 8; }
     i = 0;
     do {
         c = 0;
@@ -559,6 +684,7 @@ int main(void)
         masktab[i] = c;
     } while (++i < 256);
     make_shapes();
+    make_table();
 
     buf = (u8 *)BITMAP_B;
     build_levels();
@@ -567,6 +693,16 @@ int main(void)
     P8(0x01) = 0x35;                /* kun I/O: BASIC og KERNAL væk */
     video_init();
     irq_install();
+#ifdef SCREEN                  /* kun til test: vis én skærm og bliv der */
+    start_level();
+    if (SCREEN == 1) message("GODT GAAET!");
+    else if (SCREEN == 2) message("PROEV IGEN");
+    else title("HJEMME", "ALLE BANER ER KLARET", "TAK FOR HJAELPEN");
+    for (;;) ;
+#endif
+#ifndef BENCH
+    title("MOSEFOLKET", "FOER MOSEFOLKET HJEM TIL LYGTEN", "JOYSTICK I PORT 2 - TASTER 1-5");
+#endif
 #ifdef START
     level = START;
 #endif
@@ -574,6 +710,7 @@ int main(void)
     for (;;) {
         play();
         if (saved >= lv->need) {
+            sfx = FX_WIN;
             message("GODT GAAET!");
 #ifdef AUTOTEST
             res[level] = 'J'; rs[level] = saved; ro[level] = out;
@@ -600,7 +737,7 @@ int main(void)
             flip();
             for (;;) ;
 #else
-            message("ALLE ER KOMMET HJEM!");
+            title("HJEMME", "ALLE BANER ER KLARET", "TAK FOR HJAELPEN");
             level = 0;
 #endif
         }
