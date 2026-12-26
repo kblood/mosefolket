@@ -3,5 +3,12 @@
 version = 4
 
 [[package]]
+name = "mose-rules"
+version = "0.1.0"
+
+[[package]]
 name = "rules"
 version = "0.1.0"
+dependencies = [
+ "mose-rules",
+]

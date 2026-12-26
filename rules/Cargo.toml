@@ -1,0 +1,11 @@
+[package]
+name = "mose-rules"
+description = "Mosefolkets regler og baner: kun heltal, ingen std, samme kilde til pc og C64"
+version.workspace = true
+edition.workspace = true
+
+[features]
+# Til 6502: ingen grænsetjek i de tætte opslag
+unchecked = []
+# Til 6502: hver tabel på sin egen faste adresse. Kun til et program med netop én World.
+flat = []

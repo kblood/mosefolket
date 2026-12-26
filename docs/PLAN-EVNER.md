@@ -1,6 +1,10 @@
 # Plan: otte evner pr. bane fra en stor pulje
 
-26. december 2026. Et forslag. Intet af det er bygget ind i spillet endnu, ud over et udkast til ikoner.
+26. december 2026.
+
+**Stand:** Gruppe A (16 evner), 8 felter med ikoner og 10 baner er bygget i Bevy-udgaven på pc. Reglerne i `rules/` giver på 6502
+samme forløb som C-udgaven for de fem gamle evner (`trial/rust6502`). Gruppe B-D mangler, og Bevy-udgaven kan endnu ikke bygges
+til C64. Afsnittene herunder er forslaget, som det blev skrevet, før noget var bygget.
 
 ## Målet
 

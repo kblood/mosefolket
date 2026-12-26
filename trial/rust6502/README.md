@@ -2,7 +2,7 @@
 
 26. december 2026. **Ja.** `./run.sh` gentager alt herunder.
 
-`rules.c` er reglerne fra `src/main.c` uden skærm, REU og lyd. `rs/` er de samme regler i Rust. `harness.c` driver begge: løser de
+`rules.c` er reglerne fra `src/main.c` uden skærm, REU og lyd. `rs/` er spillets Rust-regler (`../../rules`) bag samme grænseflade. `harness.c` driver begge: løser de
 fem baner med spillets egen løsning, giver derefter tilfældige evner i 900 trin pr. bane og udskriver kontrolsummer efter hvert trin.
 
 **Samme resultat:** C og Rust, på PC og på simuleret 6502, i seks Rust-opsætninger: alle kontrolsummer er ens, og alle baner vindes.
@@ -23,6 +23,12 @@ Et trin har 78.624 takter ved 12,5 trin i sekundet på PAL, og tegningen skal og
 Rust mod C med samme indstilling: 1,2 gange så langsom; 1,5 gange så stor med `-Os` og 1,2 med `-O2`. Planens grænse var 1,5.
 
 cc65-tallet er C alene. Det rigtige spil har håndskrevet assembler til terrænopslaget og er hurtigere, end tallet viser.
+
+## Efter udvidelsen til 16 evner
+
+Tallene ovenfor er fra den første prøve med 5 evner og 5 baner. Med 16 evner og 10 baner er resultatet stadig det samme som C for de
+fem gamle. Rust `flat`, `-Os`: 14.988 takter for 20 gående, 31.369 for 20 arbejdende, værste trin 52.952. Programmet voksede fra
+ca. 10 til 14 KB med prøveprogrammet. De nye evners fart er ikke målt.
 
 ## Det, der skulle til
 

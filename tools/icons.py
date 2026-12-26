@@ -39,6 +39,17 @@ for name, art in ICONS.items():
 out.append("};")
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "icons.h"), "w").write("\n".join(out) + "\n")
 
+# Til Rust: i samme rækkefølge som `Skill` i rules/src/lib.rs
+SKILLS = "GRAV HUL BRO STOP BLAD VEND LOEB KLATR PLAN TRAP SKRAA MUR STEN BRAG SPRING BALLON".split()
+assert sorted(SKILLS) == sorted(ICONS)
+rs = ["// Lavet af tools/icons.py - ret der. 16 linjer a 8 brede punkter, farveværdi 0-3.",
+      f"pub const ICONS: [[[u8; 8]; 16]; {len(SKILLS)}] = ["]
+for name in SKILLS:
+    rows = ", ".join("[" + ", ".join(str(VALUE[c]) for c in r) + "]" for r in ICONS[name].split())
+    rs.append(f"    [{rows}], // {name}")
+rs.append("];")
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "front", "src", "icons.rs"), "w").write("\n".join(rs) + "\n")
+
 if os.environ.get("SHEET"):                       # et billede til at se dem efter
     from PIL import Image, ImageDraw
     colour = {0: (0, 0, 0), 1: (67, 57, 0), 2: (154, 210, 132), 3: (149, 149, 149)}

@@ -42,7 +42,7 @@ fi
 # Rust på 6502: oversættes og samles i beholderen
 for v in s:s: s-unchecked:s:unchecked 2-unchecked:2:unchecked flat:s:unchecked,flat flat-2:2:unchecked,flat flat-checked:s:flat; do
     name=${v%%:*}; rest=${v#*:}; opt=${rest%%:*}; feat=${rest#*:}
-    docker run --rm --network none -u "$(id -u):$(id -g)" -v "$PWD:/w" -w /w/rs -e HOME=/tmp -e CARGO_HOME=/w/build/cargo -e CARGO_NET_OFFLINE=true \
+    docker run --rm --network none -u "$(id -u):$(id -g)" -v "$PWD/../..:/w" -w /w/trial/rust6502/rs -e HOME=/tmp -e CARGO_HOME=/w/trial/rust6502/build/cargo -e CARGO_NET_OFFLINE=true \
         -e CARGO_PROFILE_RELEASE_OPT_LEVEL="$opt" "$IMG" sh -ec "
         export PATH=/usr/local/rust-mos/bin:\$PATH
         cargo build -q --release --target mos-sim-none -Z build-std=core -Z build-std-features=panic_immediate_abort \

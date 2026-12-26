@@ -1,9 +1,56 @@
 # Mosefolket
 
-Originalt puslespil til Commodore 64. Små mosefolk kommer ud af en træstub og skal ledes hen til
-lygten. Kræver en REU på mindst 512 KB.
+Originalt puslespil. Små mosefolk kommer ud af en træstub og skal ledes hen til lygten.
 
-## Byg og kør
+Spillet er et Bevy-projekt. Der findes to udgaver:
+
+- **Bevy-udgaven** (`rules/`, `front/`, `game/`): pc. 16 evner, 10 baner, ikoner.
+- **Den gamle C-udgave** (`src/`): Commodore 64 med REU. 5 evner, 5 baner. Den bliver, til Bevy-udgaven kan bygges til C64.
+
+## Bevy-udgaven
+
+    cargo run --release -p mosefolket          # titelskærmen
+    cargo run --release -p mosefolket -- 6     # direkte til bane 6
+    cargo test                                 # regler, baner og styring
+
+| Mappe | Indhold |
+|---|---|
+| `rules/` | Figurer, terræn, evner og baner. Kun heltal, ingen `std`, ingen Bevy. Samme kilde bygger til pc og 6502. |
+| `front/` | Tegner hele skærmen i 320 x 200 farvenumre og tolker klik og taster. Ingen Bevy. |
+| `game/` | Bevy: vindue, mus, tastatur, tid og billede. |
+
+### Styring
+
+Alt kan klares med musen: vælg bane, klik på et felt nederst for at vælge evne, klik på en figur for at give den evnen. Knapperne
+nederst til højre er pause, forfra og tilbage til banevalg. Højre museknap holder pause, og hjulet skifter evne.
+
+Tastatur: 1-8 eller Q/E vælger evne, piletaster og Enter flytter sigtekornet og klikker, mellemrum holder pause, R starter banen
+forfra, Esc går tilbage.
+
+Der er ingen lyd endnu.
+
+### Evner
+
+| Evne | |
+|---|---|
+| GRAV | graver lige ned |
+| HUL | graver vandret gennem jord |
+| BRO | bygger en trappe op |
+| STOP | står stille og vender de andre |
+| BLAD | falder langsomt og tåler høje fald |
+| VEND | vender om |
+| LOEB | går dobbelt så hurtigt, resten af banen |
+| KLATR | klatrer op ad vægge, resten af banen |
+| PLAN | bygger en flad bro |
+| TRAPPE | bygger en trappe ned |
+| SKRAAT | graver skråt nedad |
+| MUR | rejser en lav mur og vender om |
+| STEN | bliver til en stenklods og går tabt |
+| BRAG | tæller ned og sprænger et hul; figuren går tabt, sten bliver stående |
+| SPRING | springer i en lille bue |
+| BALLON | stiger til vejrs, til ballonen brister |
+
+## C64-udgaven i C
 
     ./build.sh                 # build/mosefolket.prg (kræver cc65)
     ./build.sh test            # selvkørende udgave, der spiller banerne igennem
@@ -19,21 +66,5 @@ C64 Ultimate: slå REU til (mindst 512 KB) og start .prg-filen.
 `test/run.sh <prg> <billede.png> [cyklusser] [reu-KB|0]` kører uden vindue (kræver VICE og xvfb;
 ROM-mappen sættes med `VICE_ROMS`).
 
-## Styring
-
-Joystick i port 2 eller 1351-mus i port 1 flytter sigtekornet, fyr (eller venstre museknap) giver den
-valgte evne til en figur (eller vælger en evne i bunden).
-Musen kan styre alt: klik på titelskærmen starter banen, klik på bundlinjen vælger evne, klik på en figur giver den evnen, og klik fortsætter efter en bane. Joystick og tastatur virker også. Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forfra, M slår musikken til og fra.
-
-| Evne | |
-|---|---|
-| GRAV | graver lige ned |
-| HUL  | graver vandret gennem jord |
-| BRO  | bygger en trappe på 12 trin |
-| STOP | står stille og vender de andre |
-| BLAD | falder langsomt og tåler høje fald |
-
-## Baner
-
-Fem baner. De første tre lærer GRAV, BRO og HUL; bane 4 kræver BLAD og bane 5 STOP.
-Spillet kører på både PAL og NTSC. Når spillet starter, tegnes banerne og lægges i REU'en; det tager nogle sekunder.
+Styring: joystick i port 2 eller 1351-mus i port 1. Taster 1-5 vælger evne, mellemrum holder pause, R starter banen forfra, M slår
+musikken til og fra. De fem evner er GRAV, HUL, BRO, STOP og BLAD. Spillet kører på både PAL og NTSC.

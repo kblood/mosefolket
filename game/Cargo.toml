@@ -1,0 +1,12 @@
+[package]
+name = "mosefolket"
+description = "Mosefolket: før mosefolket hjem til lygten"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+mose-front = { path = "../front" }
+# Kun det, et spil i 2D skal bruge. Lyd og joystick kommer til senere.
+bevy = { version = "=0.20.1", default-features = false, features = [
+    "std", "default_app", "2d_bevy_render", "bevy_winit", "multi_threaded", "x11", "png",
+] }

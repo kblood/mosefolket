@@ -1,0 +1,8 @@
+[package]
+name = "mose-front"
+description = "Mosefolkets skærm og styring: tegner 320x200 i farvenumre, uden Bevy"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+mose-rules = { path = "../rules" }

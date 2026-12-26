@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["rules", "front", "game"]
+exclude = ["trial"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+# Bevy er tung at oversætte uden optimering, og langsom at køre.
+[profile.dev.package."*"]
+opt-level = 2

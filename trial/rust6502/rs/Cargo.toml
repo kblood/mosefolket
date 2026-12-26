@@ -6,11 +6,14 @@ edition = "2021"
 [lib]
 crate-type = ["staticlib"]
 
+[dependencies]
+mose-rules = { path = "../../../rules" }
+
 [features]
 # rører hukommelsen uden grænsetjek
-unchecked = []
+unchecked = ["mose-rules/unchecked"]
 # hver tabel på sin egen faste adresse
-flat = []
+flat = ["mose-rules/flat"]
 
 [lints.rust]
 unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_arch, values("mos"))'] }
