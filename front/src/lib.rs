@@ -257,6 +257,23 @@ mod tests {
         assert_eq!(g.screen, Screen::Menu);
     }
 
+    /// Spil hver banes løsning og tegn efter hvert eneste trin, så alle stillinger bliver tegnet.
+    #[test]
+    fn every_level_draws_while_it_is_played() {
+        let mut g = Game::default();
+        let mut p = vec![0; WIDTH * HEIGHT];
+        for l in 0..LEVELS.len() {
+            g.start(l);
+            let mut used = [0; mose_rules::solutions::MOVES];
+            while g.screen == Screen::Playing {
+                mose_rules::solutions::play(&mut g.world, l, &mut used);
+                g.advance(STEP);
+                g.draw(&mut p);
+            }
+            assert!(g.world.won(), "bane {}", l + 1);
+        }
+    }
+
     #[test]
     fn every_screen_draws() {
         let mut g = Game::default();

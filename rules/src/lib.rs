@@ -5,6 +5,7 @@
 #![no_std]
 
 mod levels;
+pub mod solutions;
 pub use levels::{Area, Level, LEVELS};
 
 pub const MAXC: usize = 20;

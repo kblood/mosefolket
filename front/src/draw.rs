@@ -67,7 +67,7 @@ impl Canvas<'_> {
     }
     /// En figur med øverste venstre hjørne i banens (x, y).
     fn figure(&mut self, frame: usize, left: bool, x: i32, y: i32) {
-        let art = art::FRAMES[frame].as_bytes();
+        let art = art::FRAMES[frame];
         for row in 0..8 {
             for col in 0..4 {
                 let c = art[row * 4 + if left { 3 - col } else { col }];

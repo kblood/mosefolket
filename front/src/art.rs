@@ -14,23 +14,24 @@ pub const LAMP2: usize = 12;
 pub const CLIMB1: usize = 13;
 pub const JUMP: usize = 15;
 
-pub const FRAMES: [&str; 16] = [
-    ".gg.gggg.geg.ggggggg.gg..bb..b.b",
-    ".gg.gggg.geg.ggg.gg.gggg.bb.b.b.",
-    "g..gggggegege.gg..gg..gg..b.bb...",
-    "gggggggg.bb..ge..gg..gg..b.b....",
-    ".gg.ggggeggrgggggggg.gg..bb.bbbb",
-    ".....gg.ggggggegeggggggggb..be..e",
-    ".........gg.ggggegeggggggggbe.e",
-    "..e..ggbgge..ggbgggg.gg..bb.b..b",
-    "....................g.g..gg.gggg",
-    ".ee.eeeebbbbbbbbb..bb..bb..bb..b",
-    "b..bb..bb..bb..bb..bbbbbbbbbb.bb",
-    ".bb.bbbb.ee.eggeeggeeggeeggeegge",
-    "egge.ee.bbbb.bb..bb..bb..bb.bbbb",
-    "..g..ggg.geg.ggg..gg.ggg..b..b..",
-    ".gg..gg..gegggg..ggg..gg.ggg....",
-    ".gg.gggg.gegggggg.gg..gg.bb.....",
+// Fire tegn i bredden, otte rækker. Længden står i typen, så en tegnefejl ikke kan oversættes.
+pub const FRAMES: [&[u8; 32]; 16] = [
+    b".gg.gggg.geg.ggggggg.gg..bb..b.b",
+    b".gg.gggg.geg.ggg.gg.gggg.bb.b.b.",
+    b"g..ggggggege.gg..gg..gg..b.bb...",
+    b"gggggggg.bb..ge..gg..gg..b.b....",
+    b".gg.ggggeggrgggggggg.gg..bb.bbbb",
+    b".....gg.gggggegeggggggggb..be..e",
+    b".........gg.gggggegeggggggggbe.e",
+    b"..e..ggbgge..ggbgggg.gg..bb.b..b",
+    b"....................g.g..gg.gggg",
+    b".ee.eeeebbbbbbbbb..bb..bb..bb..b",
+    b"b..bb..bb..bb..bb..bbbbbbbbbb.bb",
+    b".bb.bbbb.ee.eggeeggeeggeeggeegge",
+    b"egge.ee.bbbb.bb..bb..bb..bb.bbbb",
+    b"..g..ggg.geg.ggg..gg.ggg..b..b..",
+    b".gg..gg..gegggg..ggg..gg.ggg....",
+    b".gg.gggg.gegggggg.gg..gg.bb.....",
 ];
 
 /// 3 x 5 punkter, en række er tre bit, øverste række højest.
