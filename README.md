@@ -15,6 +15,13 @@ Kræver Rust 1.99 eller nyere og repoet `bevy-retro` ved siden af dette (`../bev
     cargo run --release -p mosefolket -- 6     # direkte til bane 6
     cargo test                                 # regler, baner og styring
 
+DOS (kræver også `rust-dos` ved siden af): kør i `game/`
+
+    cargo run --release --manifest-path ../../bevy-retro/tools/retro/Cargo.toml -- build dos
+
+Programmet lander i `game/retro/dos/MOSEFOLK.EXE`. Det er prøvet i DOSBox Staging, hvor det tegner samme billede som på pc; mus og
+fart på en rigtig maskine er ikke prøvet.
+
 | Mappe | Indhold |
 |---|---|
 | `rules/` | Figurer, terræn, evner og baner. Kun heltal, ingen `std`, ingen Bevy. Samme kilde bygger til pc og 6502. |
