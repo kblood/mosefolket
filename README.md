@@ -4,10 +4,12 @@ Originalt puslespil. Små mosefolk kommer ud af en træstub og skal ledes hen ti
 
 Spillet er et Bevy-projekt. Der findes to udgaver:
 
-- **Bevy-udgaven** (`rules/`, `front/`, `game/`): pc. 16 evner, 10 baner, ikoner.
+- **Bevy-udgaven** (`rules/`, `front/`, `game/`): pc gennem [Bevy Retro](https://github.com/kblood/bevy-retro). 16 evner, 10 baner, ikoner.
 - **Den gamle C-udgave** (`src/`): Commodore 64 med REU. 5 evner, 5 baner. Den bliver, til Bevy-udgaven kan bygges til C64.
 
 ## Bevy-udgaven
+
+Kræver Rust 1.99 eller nyere og repoet `bevy-retro` ved siden af dette (`../bevy-retro`).
 
     cargo run --release -p mosefolket          # titelskærmen
     cargo run --release -p mosefolket -- 6     # direkte til bane 6
@@ -17,12 +19,12 @@ Spillet er et Bevy-projekt. Der findes to udgaver:
 |---|---|
 | `rules/` | Figurer, terræn, evner og baner. Kun heltal, ingen `std`, ingen Bevy. Samme kilde bygger til pc og 6502. |
 | `front/` | Tegner hele skærmen i 320 x 200 farvenumre og tolker klik og taster. Ingen Bevy. |
-| `game/` | Bevy: vindue, mus, tastatur, tid og billede. |
+| `game/` | Bevy (gennem Bevy Retro): mus, tastatur, tid og billedet på et `Canvas`. |
 
 ### Styring
 
 Alt kan klares med musen: vælg bane, klik på et felt nederst for at vælge evne, klik på en figur for at give den evnen. Knapperne
-nederst til højre er pause, forfra og tilbage til banevalg. Højre museknap holder pause, og hjulet skifter evne.
+nederst til højre er pause, forfra og tilbage til banevalg. Højre museknap holder pause.
 
 Tastatur: 1-8 eller Q/E vælger evne, piletaster og Enter flytter sigtekornet og klikker, mellemrum holder pause, R starter banen
 forfra, Esc går tilbage.
