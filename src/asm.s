@@ -2,9 +2,11 @@
         .export   _irq_install, _blit, _getpix
         .exportzp _gx, _gy
         .import   _buf, _rowlo, _rowhi
-        .export   _frames, _curx, _cury, _fire, _key, _mbtn
+        .export   _frames, _curx, _cury, _fire, _key
         .exportzp _bsrc, _bdst, _bofs
         .import   _masktab, music
+        ; mus i port 1 og joystick i port 2: fra bevy-retro, c64/run/input
+        .import   _ri_init, _ri_poll, _ri_select, _ri_x, _ri_y, _ri_buttons, _ri_pressed, _ri_joy
 
 .zeropage
 _bsrc:  .res 2
@@ -22,7 +24,6 @@ _curx:   .byte 80
 _cury:   .byte 100
 _fire:   .byte 0
 _key:    .byte 0
-_mbtn:   .byte $10    ; 1351-mus: venstre knap på port 1 (bit 4 af $DC01, 0 = trykket)
 oldfire: .byte 0
 oldkey:  .byte 0
 
@@ -50,6 +51,7 @@ _irq_install:
         lda #$01
         sta $d01a
         sta $d019
+        jsr _ri_init
         cli
         rts
 
@@ -72,10 +74,38 @@ irq:    pha
         pla
         rti
 
-input:  lda #$ff
-        sta $dc00
-        lda $dc00
-        eor #$ff
+input:  ; markøren ind i inputrutinen: den regner i 320 x 200, spillet i 160 brede punkter
+        lda _ri_x
+        and #1
+        sta btmp
+        lda #0
+        sta _ri_x+1
+        lda _curx
+        asl a
+        rol _ri_x+1
+        ora btmp
+        sta _ri_x
+        lda _cury
+        sta _ri_y
+        jsr _ri_poll
+        lda _ri_x+1
+        lsr a
+        lda _ri_x
+        ror a
+        sta _curx
+        lda _ri_y
+        cmp #199
+        bcc @iny
+        lda #198
+@iny:   sta _cury
+        lda _ri_pressed     ; nyt tryk på venstre museknap
+        and #$10
+        beq @nm
+        lda #1
+        sta _fire
+@nm:    lda #0
+        sta _ri_pressed
+        lda _ri_joy
         tax
         and #$01
         beq @nu
@@ -114,29 +144,22 @@ input:  lda #$ff
         lda #1
         sta _fire
 @fs:    sty oldfire
-        ; taster: 1-5, 6 = mellemrum, 7 = R
+        ; taster: 1-5, 6 = mellemrum, 7 = R, 8 = M
         ldx #0
+        lda _ri_buttons     ; museknapperne deler linjer med tastaturet
+        bne @done
         ldy #7
 @scan:  lda keycol,y
         sta $dc00
         lda $dc01
         and keyrow,y
         bne @next
-        lda keyrow,y    ; række 4 (mellemrum, M) deles med museknappen på port 1
-        cmp #$10
-        bne @hit
-        lda _mbtn       ; museknap trykket (0): et klik må ikke tælle som mellemrum
-        beq @next
-@hit:   tya
+        tya
         tax
         inx
 @next:  dey
         bpl @scan
-        lda #$ff
-        sta $dc00
-        lda $dc01       ; port 1 læses her, mens $dc00 er $ff, så tastaturet ikke blander sig
-        and #$10
-        sta _mbtn
+@done:  jsr _ri_select      ; sidst: port 1 vælges til næste billedes aflæsning af musen
         cpx oldkey
         beq @sp
         stx oldkey

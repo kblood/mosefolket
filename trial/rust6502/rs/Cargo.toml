@@ -1,0 +1,24 @@
+[package]
+name = "rules"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+# rører hukommelsen uden grænsetjek
+unchecked = []
+# hver tabel på sin egen faste adresse
+flat = []
+
+[lints.rust]
+unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_arch, values("mos"))'] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+opt-level = "s"
+
+[workspace]

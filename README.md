@@ -8,6 +8,9 @@ lygten. Kræver en REU på mindst 512 KB.
     ./build.sh                 # build/mosefolket.prg (kræver cc65)
     ./build.sh test            # selvkørende udgave, der spiller banerne igennem
 
+Mus og joystick læses af rutinen i bevy-retro (`c64/run/input`). Repoet skal ligge ved siden af
+(`../bevy-retro`), eller `BEVY_RETRO` skal pege på det.
+
 VICE: `x64sc -reu -reusize 512 -autostartprgmode 1 build/mosefolket.prg`
 C64 Ultimate: slå REU til (mindst 512 KB) og start .prg-filen.
 
