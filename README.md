@@ -22,6 +22,13 @@ DOS (kræver også `rust-dos` ved siden af): kør i `game/`
 Programmet lander i `game/retro/dos/MOSEFOLK.EXE`. Det er prøvet i DOSBox Staging, hvor det tegner samme billede som på pc; mus og
 fart på en rigtig maskine er ikke prøvet.
 
+Amiga (kræver `rust-amiga` ved siden af og dens engangsopsætning): kør i `game/`
+
+    cargo run --release --manifest-path ../../bevy-retro/tools/retro/Cargo.toml -- build amiga
+
+Programmet lander i `game/retro/amiga/mosefolket` og er bygget til 68040 eller bedre med regneenhed. Titelbilledet er det samme som
+på pc i emulatoren vamos; det er ikke prøvet på en rigtig Amiga.
+
 | Mappe | Indhold |
 |---|---|
 | `rules/` | Figurer, terræn, evner og baner. Kun heltal, ingen `std`, ingen Bevy. Samme kilde bygger til pc og 6502. |
