@@ -1,6 +1,8 @@
 //! Tegning i farvenumre. Banen er 160 brede punkter, hver to billedpunkter.
-use crate::{art, icons, Game, Screen, BAR_Y, BUTTON_W, BUTTON_X, HEIGHT, SLOT_W, STATUS_Y, WIDTH};
-use mose_rules::{State, LEVELS, SLOTS};
+use crate::{art, icons, Game, Screen};
+use crate::{BACK_X, FOOT_STEP, FOOT_W, FOOT_X, FOOT_Y, GRID_X, GRID_Y, PAUSE_STEP, PAUSE_W, PAUSE_X, PAUSE_Y, SKILL_PAGE, TAB_W};
+use crate::{BAR_Y, BUTTON_W, BUTTON_X, HEIGHT, PICK_W, PICK_X, PICK_Y, RATING_W, RATING_X, RATING_Y, SLOT_W, STATUS_Y, WIDTH};
+use mose_rules::{State, LEVELS, PER_RATING, SLOTS};
 
 const BLACK: u8 = 0;
 const WHITE: u8 = 1;
@@ -12,6 +14,8 @@ const GREY: u8 = 12;
 const LIGHT: u8 = 15;
 /// De fire farveværdier i jord og figurer: luft, brun, mos, lysegrå.
 const VALUES: [u8; 4] = [BLACK, 9, 13, LIGHT];
+/// En farve pr. sværhedsgrad.
+const RATING_COLOUR: [u8; 4] = [13, 7, 8, 10];
 
 struct Canvas<'a>(&'a mut [u8]);
 
@@ -49,6 +53,11 @@ impl Canvas<'_> {
     }
     fn centred(&mut self, y: i32, s: &str, c: u8) {
         self.text((WIDTH as i32 - s.chars().count() as i32 * 8 + 2) / 2, y, s, c);
+    }
+    /// En knap, 16 høj, med teksten midt i.
+    fn button(&mut self, x: i32, y: i32, w: i32, s: &str, fill: u8, ink: u8) {
+        self.fill(x, y, w, 16, fill);
+        self.text(x + (w - s.chars().count() as i32 * 8 + 2) / 2, y + 5, s, ink);
     }
     /// Tekst i tre gange størrelsen, til titlen.
     fn big(&mut self, y: i32, s: &str, c: u8) {
@@ -95,27 +104,95 @@ impl Canvas<'_> {
 pub fn all(game: &Game, pixels: &mut [u8]) {
     let mut c = Canvas(pixels);
     c.fill(0, 0, WIDTH as i32, HEIGHT as i32, BLACK);
-    match game.screen {
-        Screen::Menu => menu(&mut c, game),
-        Screen::Playing | Screen::Ended => play(&mut c, game),
+    match (game.help, game.screen) {
+        (Some(page), _) => help(&mut c, game, page),
+        (None, Screen::Menu) => menu(&mut c, game),
+        (None, _) => play(&mut c, game),
     }
     cursor(&mut c, game);
 }
 
 fn menu(c: &mut Canvas, game: &Game) {
-    c.big(24, "MOSEFOLKET", VALUES[2]);
-    c.centred(56, "FOER MOSEFOLKET HJEM TIL LYGTEN", LIGHT);
-    c.centred(84, &format!("BANE {} AF {}", game.level + 1, LEVELS.len()), GREY);
-    c.centred(94, LEVELS[game.level].name, WHITE);
-    c.text(28, 94, "<<", YELLOW);
-    c.text(276, 94, ">>", YELLOW);
-    c.centred(128, "KLIK FOR AT BEGYNDE", YELLOW);
-    for n in 0..8 {
-        c.figure(art::WALK1 + n % 2, false, 46 + n as i32 * 9, 150);
+    let (rating, n) = game.rating();
+    let t = game.texts();
+    c.big(14, "MOSEFOLKET", VALUES[2]);
+    c.centred(42, t.subtitle, LIGHT);
+    for (k, name) in t.ratings.iter().enumerate() {
+        let x = RATING_X + k as i32 * RATING_W;
+        let lit = k == rating;
+        c.button(x + 2, RATING_Y, RATING_W - 4, name, if lit { RATING_COLOUR[k] } else { DARK }, if lit { BLACK } else { WHITE });
     }
-    c.figure(art::LAMP1, false, 122, 142);
-    c.figure(art::LAMP2, false, 122, 150);
-    c.centred(176, "MUS ELLER PILE OG ENTER", GREY);
+    for k in 0..PER_RATING {
+        let x = PICK_X + k as i32 * PICK_W;
+        let done = game.done[rating * PER_RATING + k];
+        c.fill(x + 1, PICK_Y, PICK_W - 2, 16, if done { VALUES[1] } else { DARK });
+        if k == n {
+            c.frame(x + 1, PICK_Y, PICK_W - 2, 16, WHITE);
+        }
+        let label = (k + 1).to_string();
+        c.text(x + (PICK_W - label.len() as i32 * 8 + 2) / 2, PICK_Y + 5, &label, if k == n { WHITE } else { LIGHT });
+    }
+    c.centred(110, t.levels[game.level], WHITE);
+    c.centred(122, &format!("{} {} {} {}", t.rescue, LEVELS[game.level].need, t.of, LEVELS[game.level].total), GREY);
+    c.centred(138, t.begin, YELLOW);
+    for k in 0..8 {
+        c.figure(art::WALK1 + k % 2, false, 46 + k as i32 * 9, 160);
+    }
+    c.figure(art::LAMP1, false, 122, 152);
+    c.figure(art::LAMP2, false, 122, 160);
+    let music = if game.music_on { t.music_on } else { t.music_off };
+    for (k, label) in [music, t.language, t.help].iter().enumerate() {
+        c.button(FOOT_X + k as i32 * FOOT_STEP, FOOT_Y, FOOT_W, label, DARK, WHITE);
+    }
+}
+
+fn help(c: &mut Canvas, game: &Game, page: usize) {
+    let t = game.texts();
+    for (k, name) in t.tabs.iter().enumerate() {
+        let lit = k == page;
+        c.button(k as i32 * TAB_W, 0, TAB_W - 8, name, if lit { WHITE } else { DARK }, if lit { BLACK } else { WHITE });
+    }
+    if page == SKILL_PAGE {
+        for k in 0..16 {
+            let (x, y) = (GRID_X + (k % 8) as i32 * SLOT_W, GRID_Y + (k / 8) as i32 * PAUSE_STEP);
+            if k == game.help_skill {
+                c.fill(x, y, SLOT_W - 1, 16, DARK);
+                c.frame(x, y, SLOT_W - 1, 16, WHITE);
+            }
+            c.icon(k, x + 8, y, false);
+        }
+        c.centred(80, t.skills[game.help_skill], YELLOW);
+        for (n, line) in t.about[game.help_skill].iter().enumerate() {
+            c.centred(96 + n as i32 * 8, line, WHITE);
+        }
+        c.centred(152, t.skill_hint, GREY);
+    } else {
+        for (n, line) in t.pages[page].iter().enumerate() {
+            c.text(8, 24 + n as i32 * 8, line, LIGHT);
+        }
+    }
+    c.button(BACK_X, FOOT_Y, FOOT_W, t.back, DARK, WHITE);
+}
+
+fn pause_menu(c: &mut Canvas, game: &Game) {
+    let t = game.texts();
+    c.fill(56, 8, 208, 168, BLACK);
+    c.frame(56, 8, 208, 168, LIGHT);
+    c.centred(17, t.paused, YELLOW);
+    let lines = [
+        (t.resume, ""),
+        (t.restart, "R"),
+        (if game.music_on { t.pause_music_on } else { t.pause_music_off }, "M"),
+        (t.pause_language, "L"),
+        (t.pause_help, "H"),
+        (t.levels_button, ""),
+    ];
+    for (k, (label, key)) in lines.iter().enumerate() {
+        let y = PAUSE_Y + k as i32 * PAUSE_STEP;
+        let lit = k == game.item;
+        c.button(PAUSE_X, y, PAUSE_W, label, if lit { WHITE } else { DARK }, if lit { BLACK } else { WHITE });
+        c.text(PAUSE_X + PAUSE_W - 10, y + 5, key, if lit { BLACK } else { GREY });
+    }
 }
 
 fn play(c: &mut Canvas, game: &Game) {
@@ -186,8 +263,12 @@ fn play(c: &mut Canvas, game: &Game) {
         }
     }
 
-    let name = game.skill(game.slot).name();
-    let status = format!("{:<7} UDE {:02}/{:02} HJEM {:02}/{:02} TID {:03}", name, w.out(), lv.total, w.saved(), lv.need, w.secs());
+    let t = game.texts();
+    let name = t.skills[game.skill(game.slot) as usize];
+    let status = format!(
+        "{:<7} {} {:02}/{:02} {} {:02}/{:02} {} {:03}",
+        name, t.out, w.out(), lv.total, t.home, w.saved(), lv.need, t.time, w.secs()
+    );
     c.text(2, STATUS_Y + 2, &status, LIGHT);
 
     for k in 0..SLOTS {
@@ -217,14 +298,20 @@ fn play(c: &mut Canvas, game: &Game) {
     }
 
     if game.paused {
-        c.centred(4, "PAUSE", YELLOW);
+        pause_menu(c, game);
     }
     if game.screen == Screen::Ended {
         c.fill(48, 60, 224, 52, BLACK);
         c.frame(48, 60, 224, 52, LIGHT);
-        c.centred(70, if w.won() { "GODT GAAET!" } else { "PROEV IGEN" }, if w.won() { VALUES[2] } else { ORANGE });
-        c.centred(84, &format!("HJEM {} AF {}", w.saved(), lv.need), WHITE);
-        c.centred(98, "KLIK FOR AT GAA VIDERE", YELLOW);
+        let (rating, n) = game.rating();
+        let title = match (w.won(), n + 1 == PER_RATING) {
+            (true, true) => format!("{} {}", t.ratings[rating], t.cleared),
+            (true, false) => t.well_done.to_string(),
+            (false, _) => t.try_again.to_string(),
+        };
+        c.centred(70, &title, if w.won() { VALUES[2] } else { ORANGE });
+        c.centred(84, &format!("{} {} {} {}", t.home, w.saved(), t.of, lv.need), WHITE);
+        c.centred(98, t.next, YELLOW);
     }
 }
 

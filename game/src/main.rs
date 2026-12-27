@@ -7,15 +7,27 @@
 use bevy::{
     input::mouse::AccumulatedMouseScroll,
     prelude::*,
+    sound::{Beep, Sound, Tone, Wave},
     window::{CursorOptions, PrimaryWindow},
 };
-use mose_front::{palette, Game, Press, Screen, HEIGHT, WIDTH};
+use mose_front::{
+    happened,
+    music::{Player, Wave as MusicWave},
+    palette, Game, Press, Screen, HEIGHT, WIDTH, WON,
+};
 
 #[derive(Resource)]
 struct Play {
     game: Game,
     /// Hvor markøren er, når den styres med piletasterne.
     keys_at: Vec2,
+}
+
+/// Musikken går 50 billeder i sekundet, uanset hvor tit der tegnes.
+#[derive(Resource, Default)]
+struct Music {
+    player: Player,
+    time: f32,
 }
 
 fn main() -> AppExit {
@@ -30,7 +42,8 @@ fn main() -> AppExit {
         .insert_resource(canvas)
         .insert_resource(Play { game, keys_at: Vec2::new(160.0, 150.0) })
         .add_systems(Startup, hide_pointer)
-        .add_systems(Update, (input, tick, paint).chain())
+        .init_resource::<Music>()
+        .add_systems(Update, (input, tick, sounds, paint).chain())
         .run()
 }
 
@@ -53,7 +66,8 @@ fn input(
     if let Some(m) = moved.read().last() {
         play.keys_at = m.position.clamp(Vec2::ZERO, size - 1.0);
     }
-    if play.game.screen != Screen::Menu {
+    // i menuerne flytter piletasterne valget, ikke markøren
+    if play.game.screen != Screen::Menu && !play.game.paused && play.game.help.is_none() {
         let mut way = Vec2::ZERO;
         for (key, step) in [(KeyCode::ArrowLeft, Vec2::NEG_X), (KeyCode::ArrowRight, Vec2::X), (KeyCode::ArrowUp, Vec2::NEG_Y), (KeyCode::ArrowDown, Vec2::Y)] {
             if keys.pressed(key) {
@@ -80,17 +94,22 @@ fn input(
         (KeyCode::KeyE, Press::SlotBy(1)),
         (KeyCode::ArrowLeft, Press::Left),
         (KeyCode::ArrowRight, Press::Right),
-        (KeyCode::Enter, Press::Click),
+        (KeyCode::ArrowUp, Press::Up),
+        (KeyCode::ArrowDown, Press::Down),
+        (KeyCode::Enter, Press::Start),
+        (KeyCode::KeyM, Press::Music),
+        (KeyCode::KeyL, Press::Language),
+        (KeyCode::KeyH, Press::Help),
     ] {
         if keys.just_pressed(key) {
             play.game.press(press);
         }
     }
     if keys.just_pressed(KeyCode::Escape) {
-        if play.game.screen == Screen::Menu {
+        if play.game.screen == Screen::Menu && play.game.help.is_none() {
             exit.write(AppExit::Success);
         } else {
-            play.game.press(Press::Menu);
+            play.game.press(Press::Back);
         }
     }
     if buttons.just_pressed(MouseButton::Left) {
@@ -106,6 +125,49 @@ fn input(
 
 fn tick(mut play: ResMut<Play>, time: Res<Time>) {
     play.game.advance(time.delta_secs());
+}
+
+fn sounds(mut play: ResMut<Play>, mut music: ResMut<Music>, mut sound: ResMut<Sound>, time: Res<Time>) {
+    let music = &mut *music;
+    music.player.choose(play.game.tune());
+    music.time = (music.time + time.delta_secs()).min(0.1);
+    let mut voices = None;
+    while music.time >= 0.02 {
+        music.time -= 0.02;
+        voices = Some(music.player.tick());
+    }
+    if let Some(voices) = voices {
+        for (n, voice) in voices.into_iter().enumerate() {
+            let tone = voice.filter(|_| play.game.music_on).map(|v| Tone {
+                hz: v.hz,
+                volume: v.volume,
+                wave: match v.wave {
+                    MusicWave::Square => Wave::Square,
+                    MusicWave::Soft => Wave::Soft,
+                    MusicWave::Saw => Wave::Saw,
+                    MusicWave::Noise => Wave::Noise,
+                },
+            });
+            sound.hold(n as u8, tone);
+        }
+    }
+    // effekterne har den fjerde stemme for sig selv
+    let events = play.game.take_events();
+    let beep = |wave, from_hz, to_hz, seconds| Beep { wave, from_hz, to_hz, volume: 0.8, seconds };
+    let effect = if events & WON != 0 {
+        Some(beep(Wave::Square, 400.0, 1600.0, 0.7))
+    } else if events & (happened::SPLAT | happened::BLAST) != 0 {
+        Some(beep(Wave::Noise, 2000.0, 400.0, 0.3))
+    } else if events & happened::HOME != 0 {
+        Some(beep(Wave::Soft, 700.0, 1400.0, 0.25))
+    } else if events & happened::SKILL != 0 {
+        Some(beep(Wave::Square, 500.0, 700.0, 0.1))
+    } else {
+        None
+    };
+    if let Some(effect) = effect {
+        sound.play(3, effect);
+    }
 }
 
 fn paint(play: Res<Play>, mut canvas: ResMut<Canvas>) {

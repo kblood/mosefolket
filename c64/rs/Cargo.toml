@@ -13,6 +13,6 @@ mose-rules = { path = "../../rules", features = ["unchecked", "flat"] }
 lto = true
 codegen-units = 1
 panic = "abort"
-opt-level = "s"
+opt-level = "z"
 
 [workspace]

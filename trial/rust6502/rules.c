@@ -77,9 +77,33 @@ static void walk(u8 i)
     cy[i] = y;
 }
 
+/* rører feltet en af banens stenkasser? Stenens fuger har jordens farve */
+static u8 stony(u8 x, u8 y, u8 w, u8 h)
+{
+    const Box *b;
+    for (b = lv->box; b->w; ++b)
+        if (b->c == STONE && x < b->x + b->w && x + w > b->x && y < b->y + b->h && y + h > b->y) return 1;
+    return 0;
+}
+
+/* jorden væk i figurens venstre søjle; sandt, hvis der var noget */
+static u8 clear_own_column(u8 i)
+{
+    u8 x = cx[i], y, dirt = 0, c;
+    if (stony(x, cy[i], 1, 8)) return 0;
+    for (y = cy[i]; y < cy[i] + 8; ++y) {
+        c = get(x, y);
+        if (c == STONE) return 0;
+        if (c) dirt = 1;
+    }
+    if (dirt) for (y = cy[i]; y < cy[i] + 8; ++y) terrain(x, y, 0);
+    return dirt;
+}
+
 static u8 ahead(u8 i)
 {
     u8 x = lft[i] ? cx[i] - 1 : cx[i] + 3, y, r = 0, c;
+    if (stony(x, cy[i], 1, 8)) return 2;
     for (y = cy[i]; y < cy[i] + 8; ++y) {
         c = get(x, y);
         if (c == STONE) return 2;
@@ -108,6 +132,7 @@ static void step(u8 i)
     case S_DIG:
         if (++cnt[i] & 1) break;
         y = cy[i] + 8;
+        if (stony(cx[i], y, 4, 1)) { st[i] = S_WALK; return; }
         for (k = 0; k < 4; ++k) if (get(cx[i] + k, y) == STONE) { st[i] = S_WALK; return; }
         for (k = 0; k < 4; ++k) terrain(cx[i] + k, y, 0);
         ++cy[i];
@@ -116,7 +141,7 @@ static void step(u8 i)
     case S_TUN:
         a = ahead(i);
         if (!going[i]) {
-            if (a == 1) going[i] = 1;
+            if ((lft[i] && clear_own_column(i)) || a == 1) going[i] = 1;
             else { walk(i); if (st[i] == S_FALL) break; st[i] = S_TUN; break; }
         }
         if (++cnt[i] & 1) break;

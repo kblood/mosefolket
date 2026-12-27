@@ -6,7 +6,7 @@
 
 mod levels;
 pub mod solutions;
-pub use levels::{Area, Level, LEVELS};
+pub use levels::{Area, Level, LEVELS, PER_RATING, RATINGS};
 
 pub const MAXC: usize = 20;
 pub const FIELD_W: u8 = 160;
@@ -193,6 +193,7 @@ fn at_mut<T, I: Into<usize>>(a: &mut [T], i: I) -> &mut T {
 }
 
 /// Banens jord.
+#[cfg_attr(not(feature = "flat"), derive(Clone))]
 struct Ground {
     bytes: FBytes,
     rows: FRows,
@@ -232,7 +233,7 @@ impl Ground {
             *row = (y >> 3) as u16 * 320 + (y & 7) as u16;
         }
         self.bytes.fill(0);
-        for b in areas {
+        for b in levels::WALLS.iter().chain(areas) {
             for y in b.y..b.y + b.h {
                 let mut o = self.rows[y as usize] + ((b.x as u16) << 1);
                 for k in 0..b.w >> 2 {
@@ -258,6 +259,7 @@ impl Ground {
 }
 
 /// Figurerne som ét felt pr. egenskab: det er det, 6502 er god til.
+#[cfg_attr(not(feature = "flat"), derive(Clone))]
 struct Folk {
     st: FSt,
     x: FX,
@@ -272,6 +274,7 @@ struct Folk {
 }
 
 /// Et spil i gang på én bane.
+#[cfg_attr(not(feature = "flat"), derive(Clone))]
 pub struct World {
     ground: Ground,
     folk: Folk,
@@ -322,7 +325,7 @@ impl World {
         f.run.fill(0);
         f.climb.fill(0);
         (self.out, self.saved, self.done, self.stopped, self.sec, self.tick, self.happened) = (0, 0, 0, 0, 0, 0, 0);
-        self.secs = lv.secs;
+        self.secs = lv.secs as u16;
         self.have = [0; NSKILL];
         for &(skill, n) in &lv.slots {
             self.have[skill as usize] += n;
@@ -614,6 +617,9 @@ impl World {
             at(&self.folk.x[..], i).wrapping_add(3)
         };
         let top = at(&self.folk.y[..], i);
+        if self.stony(x, top, 1, 8) {
+            return 2;
+        }
         let mut r = 0;
         for y in top..top.saturating_add(8) {
             let c = self.ground.get(x, y);
@@ -675,6 +681,9 @@ impl World {
                 if self.beat(i) {
                     let x = at(&self.folk.x[..], i);
                     let y = at(&self.folk.y[..], i).wrapping_add(8);
+                    if self.stony(x, y, 4, 1) {
+                        return self.become_walker(i);
+                    }
                     for k in 0..4 {
                         if self.ground.get(x.wrapping_add(k), y) == STONE {
                             return self.become_walker(i);
@@ -754,7 +763,10 @@ impl World {
     fn tunnel(&mut self, i: u8) {
         let a = self.ahead(i);
         if at(&self.folk.going[..], i) == 0 {
-            if a == 1 {
+            // Mod venstre går figuren én søjle ind i væggen, før den vender (se `walk`). Den søjle skal også væk.
+            if at(&self.folk.left[..], i) != 0 && self.clear_own_column(i) {
+                *at_mut(&mut self.folk.going[..], i) = 1;
+            } else if a == 1 {
                 *at_mut(&mut self.folk.going[..], i) = 1;
             } else {
                 self.walk(i);
@@ -780,6 +792,29 @@ impl World {
         }
         *at_mut(&mut self.folk.x[..], i) = if left { x.wrapping_sub(1) } else { x.wrapping_add(1) };
         self.fall_if_unsupported(i);
+    }
+
+    /// Grav jorden væk i figurens venstre søjle. Sandt, hvis der var noget. Sten bliver stående.
+    fn clear_own_column(&mut self, i: u8) -> bool {
+        let x = at(&self.folk.x[..], i);
+        let top = at(&self.folk.y[..], i);
+        if self.stony(x, top, 1, 8) {
+            return false;
+        }
+        let mut dirt = false;
+        for y in top..top.saturating_add(8) {
+            match self.ground.get(x, y) {
+                AIR => {}
+                STONE => return false,
+                _ => dirt = true,
+            }
+        }
+        if dirt {
+            for y in top..top.saturating_add(8) {
+                self.ground.set(x, y, AIR);
+            }
+        }
+        dirt
     }
 
     /// Et stykke flad bro eller trappe nedad.
@@ -820,7 +855,7 @@ impl World {
         let y = at(&self.folk.y[..], i);
         let nx = if left { x.wrapping_sub(1) } else { x.wrapping_add(1) };
         let ny = y.wrapping_add(1);
-        if nx > 156 || ny >= FIELD_H - 8 {
+        if nx > 156 || ny >= FIELD_H - 8 || self.stony(nx, y, 4, 9) {
             return self.become_walker(i);
         }
         for dy in 0..9 {
@@ -907,10 +942,29 @@ impl World {
         }
     }
 
+    /// Rører feltet en af banens stenkasser? Stenens fuger har jordens farve, så farven alene er ikke nok til at vide det.
+    /// Klodser, som evnen Sten sætter, har kun stenfarven og fanges af farven.
+    fn stony(&self, x: u8, y: u8, w: u8, h: u8) -> bool {
+        // Siderne (WALLS) er kun uden for det gravbare, hvis x rammer dem. Løkken er skrevet ud: den fylder mindst på 6502.
+        if x < 4 || x as u16 + w as u16 > 156 {
+            return true;
+        }
+        for a in self.lv.areas {
+            // feltet og kassen rører hinanden; alle tal holder sig under 256
+            if a.c == STONE && x < a.x + a.w && x + w > a.x && y < a.y.wrapping_add(a.h) && y.wrapping_add(h) > a.y {
+                return true;
+            }
+        }
+        false
+    }
+
     /// Sten: en klods, nogen har sat, eller banens sten. Dens fuger har jordens farve, så farven alene er ikke nok.
     fn rock(&self, x: u8, y: u8) -> bool {
         self.ground.get(x, y) == STONE
-            || self.lv.areas.iter().any(|a| a.c == STONE && x.wrapping_sub(a.x) < a.w && y.wrapping_sub(a.y) < a.h)
+            || levels::WALLS
+                .iter()
+                .chain(self.lv.areas)
+                .any(|a| a.c == STONE && x.wrapping_sub(a.x) < a.w && y.wrapping_sub(a.y) < a.h)
     }
 
     /// Tæller ned; til sidst forsvinder figuren og al jord omkring den. Sten bliver.

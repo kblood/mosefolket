@@ -81,12 +81,6 @@ pub extern "C" fn r_levels() -> u8 {
     LEVELS.len() as u8
 }
 
-/// Tegn `k` i banens navn; 0 efter det sidste.
-#[no_mangle]
-pub extern "C" fn r_name(level: u8, k: u8) -> u8 {
-    LEVELS[level as usize].name.as_bytes().get(k as usize).copied().unwrap_or(0)
-}
-
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     loop {}

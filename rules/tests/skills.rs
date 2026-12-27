@@ -147,3 +147,89 @@ fn blast_counts_down_and_leaves_a_hole() {
     assert_eq!(w.point(f.x + 1, f.y + 9), 0);
     assert!(before == wall(&w), "væggens sten og fuger bliver stående");
 }
+
+/// Et gulv med en jordvæg midt på, kolonne 76-91. Figuren starter på den ene side og går mod højre.
+const fn walled(ex: u8) -> Level {
+    Level {
+        name: "PRØVE",
+        ex,
+        ey: 102,
+        gx: 136,
+        gy: 8,
+        total: 1,
+        need: 1,
+        slots: ALL_TUNNEL,
+        secs: 100,
+        areas: &[Area { x: 4, y: 120, w: 152, h: 16, c: DIRT }, Area { x: 76, y: 96, w: 16, h: 24, c: DIRT }],
+    }
+}
+const ALL_TUNNEL: [(Skill, u8); SLOTS] = [
+    (Skill::Tunnel, 2),
+    (Skill::Turn, 2),
+    (Skill::Dig, 0),
+    (Skill::Stop, 0),
+    (Skill::Leaf, 0),
+    (Skill::Run, 0),
+    (Skill::Wall, 0),
+    (Skill::Stone, 0),
+];
+/// Til venstre for væggen: figuren møder den gående mod højre.
+static BEFORE: Level = walled(16);
+/// Til højre: den går til banens side, vender og møder væggen gående mod venstre.
+static BEHIND: Level = walled(112);
+
+/// Hul skal tage hele væggen, uanset hvor tæt figuren er på den, når den får evnen.
+#[test]
+fn tunnel_takes_the_whole_wall_from_both_sides() {
+    let mut failed = Vec::new();
+    for (level, left) in [(&BEFORE, false), (&BEHIND, true)] {
+        // hvor mange punkter før den yderste stilling, hvor figuren står én kolonne inde i væggen
+        for early in 0..6u8 {
+            let at = if left { 91 + early } else { 76 - 3 - early };
+            let mut w = Box::new(World::EMPTY);
+            w.reset(level);
+            while !(w.out() > 0 && w.figure(0).state == State::Walk && w.figure(0).left == left && w.figure(0).x == at) {
+                w.step();
+                assert!(w.secs() > 0, "kom aldrig til x={at}");
+            }
+            assert!(w.give(0, Skill::Tunnel));
+            steps(&mut w, 80);
+            let rest: Vec<u8> = (76..92).filter(|&x| (112..120).any(|y| w.point(x, y) != 0)).collect();
+            if !rest.is_empty() {
+                failed.push((left, early, rest));
+            }
+        }
+    }
+    assert!(failed.is_empty(), "væg tilbage (mod venstre, punkter før, kolonner): {failed:?}");
+}
+
+/// Stenens fuger har jordens farve. Hul og Grav må alligevel ikke tage noget af en stenvæg eller et stengulv.
+#[test]
+fn level_stone_is_never_dug() {
+    const AREAS: &[Area] = &[Area { x: 4, y: 120, w: 152, h: 16, c: STONE }, Area { x: 76, y: 96, w: 16, h: 24, c: STONE }];
+    static ROCK_TUNNEL: Level = Level { name: "PRØVE", ex: 16, ey: 102, gx: 136, gy: 8, total: 1, need: 1, slots: ALL_TUNNEL, secs: 100, areas: AREAS };
+    static ROCK: Level = Level {
+        name: "PRØVE",
+        ex: 16,
+        ey: 102,
+        gx: 136,
+        gy: 8,
+        total: 1,
+        need: 1,
+        slots: ALL,
+        secs: 100,
+        areas: AREAS,
+    };
+    let field = |w: &World| (0..176u8).flat_map(|y| (0..160u8).map(move |x| (x, y))).map(|(x, y)| w.point(x, y)).collect::<Vec<_>>();
+    for (level, skill) in [(&ROCK_TUNNEL, Skill::Tunnel), (&ROCK, Skill::Dig)] {
+        let mut w = Box::new(World::EMPTY);
+        w.reset(level);
+        while w.out() == 0 || w.figure(0).state != State::Walk {
+            w.step();
+        }
+        let before = field(&w);
+        assert!(w.give(0, skill));
+        steps(&mut w, 120);
+        assert!(before == field(&w), "{skill:?} tog noget af stenen");
+    }
+}
